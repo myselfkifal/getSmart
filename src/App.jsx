@@ -1,0 +1,2177 @@
+import React, { useState, useMemo, useEffect, useCallback } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { 
+  Home, Search, ShoppingBag, User, Star, Plus, X, Heart, 
+  ChevronRight, Settings, CreditCard, Package, LogOut, Mail, Lock, CheckCircle, Upload,
+  AlertCircle, Truck, Clock, MapPin, MessageSquare, Send, Smartphone, Building2
+} from 'lucide-react'
+
+const API_URL = 'http://localhost:3001/api'
+
+// ── Toast Notification System ──
+const Toast = ({ toasts, onDismiss }) => (
+  <div style={{ position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '8px', width: '90%', maxWidth: '400px', pointerEvents: 'none' }}>
+    <AnimatePresence>
+      {toasts.map(t => (
+        <motion.div
+          key={t.id}
+          initial={{ opacity: 0, y: -30, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -20, scale: 0.95 }}
+          style={{
+            padding: '14px 18px',
+            borderRadius: '16px',
+            background: t.type === 'success' ? '#1a7d3f' : t.type === 'error' ? '#c0392b' : '#2563eb',
+            color: 'white',
+            fontSize: '14px',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
+            pointerEvents: 'auto',
+            cursor: 'pointer'
+          }}
+          onClick={() => onDismiss(t.id)}
+        >
+          {t.type === 'success' ? <CheckCircle size={18} /> : t.type === 'error' ? <AlertCircle size={18} /> : <Package size={18} />}
+          {t.message}
+        </motion.div>
+      ))}
+    </AnimatePresence>
+  </div>
+)
+
+const useToast = () => {
+  const [toasts, setToasts] = useState([])
+  const show = useCallback((message, type = 'success') => {
+    const id = Date.now()
+    setToasts(prev => [...prev, { id, message, type }])
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000)
+  }, [])
+  const dismiss = useCallback((id) => setToasts(prev => prev.filter(t => t.id !== id)), [])
+  return { toasts, show, dismiss }
+}
+
+// --- Expanded Mock Data ---
+const PRODUCTS_DATA = [
+  { id: 1, category: 'Men', name: 'Premium Tech Tee', price: 2499, oldPrice: 3999, image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=400', gallery: ['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=600', 'https://images.unsplash.com/photo-1554568218-0f1715e72254?q=80&w=600'], discount: '20%' },
+  { id: 2, category: 'Men', name: 'Cargo Pants', price: 4199, oldPrice: 5500, image: 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?q=80&w=400', gallery: ['https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?q=80&w=600', 'https://images.unsplash.com/photo-1624371414361-e6e8ea30245a?q=80&w=600'], discount: '15%' },
+  { id: 3, category: 'Women', name: 'Summer Floral Dress', price: 5499, oldPrice: 7500, image: 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?q=80&w=400', gallery: ['https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?q=80&w=600', 'https://images.unsplash.com/photo-1572804013307-a9a111da72f9?q=80&w=600'], discount: '10%' },
+  { id: 4, category: 'Women', name: 'Silk Blouse', price: 3299, oldPrice: 4500, image: 'https://images.unsplash.com/photo-1551163943-3f6a855d1153?q=80&w=400', gallery: ['https://images.unsplash.com/photo-1551163943-3f6a855d1153?q=80&w=600', 'https://images.unsplash.com/photo-1564485377539-4af72d1f6a2f?q=80&w=600'], discount: '25%' },
+  { id: 5, category: 'Kids', name: 'Cotton Hoodie', price: 1999, oldPrice: 2999, image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80&w=400', gallery: ['https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80&w=600'], discount: '30%' },
+  { id: 6, category: 'Kids', name: 'Denim Overalls', price: 2799, oldPrice: 3500, image: 'https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?q=80&w=400', gallery: ['https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?q=80&w=600'], discount: '5%' },
+  { id: 7, category: 'Men', name: 'Tech Jacket', price: 8999, oldPrice: 12000, image: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?q=80&w=400', gallery: ['https://images.unsplash.com/photo-1591047139829-d91aecb6caea?q=80&w=600', 'https://images.unsplash.com/photo-1551028719-00167b16eac5?q=80&w=600'], discount: '20%' },
+  { id: 8, category: 'Men', name: 'Knit Sweater', price: 3299, oldPrice: 4500, image: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?q=80&w=400', gallery: ['https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?q=80&w=600', 'https://images.unsplash.com/photo-1611312449412-6cefac5dc3e4?q=80&w=600'], discount: '12%' },
+]
+
+const ProductCard = ({ product, isWishlisted, onToggleWishlist, onClick }) => {
+  const outOfStock = product.stock !== undefined && product.stock <= 0
+  return (
+  <motion.div 
+    whileHover={{ y: -8 }}
+    whileTap={{ scale: 0.96 }}
+    initial={{ opacity: 1 }}
+    animate={{ opacity: 1 }}
+    transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+    style={{
+      background: 'var(--bg-surface)',
+      borderRadius: 'var(--radius-md)',
+      overflow: 'hidden',
+      position: 'relative',
+      boxShadow: 'var(--card-shadow)',
+      cursor: outOfStock ? 'default' : 'pointer',
+      border: '1px solid rgba(0,0,0,0.03)',
+      opacity: outOfStock ? 0.7 : 1
+    }}
+    onClick={() => !outOfStock && onClick()}
+  >
+    <div style={{ 
+      position: 'absolute', 
+      top: '12px', 
+      left: '12px', 
+      zIndex: 1, 
+      background: outOfStock ? '#666' : 'var(--accent-gradient)', 
+      color: 'white', 
+      padding: '4px 10px', 
+      borderRadius: '8px', 
+      fontSize: '11px', 
+      fontWeight: 700,
+      boxShadow: outOfStock ? 'none' : '0 4px 10px rgba(0,122,255,0.3)'
+    }}>
+      {outOfStock ? 'Out of Stock' : `${product.discount} OFF`}
+    </div>
+    <button 
+      onClick={(e) => { e.stopPropagation(); onToggleWishlist(product); }}
+      style={{ 
+        position: 'absolute', 
+        top: '12px', 
+        right: '12px', 
+        zIndex: 1, 
+        background: 'rgba(255,255,255,0.9)', 
+        backdropFilter: 'blur(10px)',
+        border: 'none', 
+        borderRadius: '50%', 
+        width: '32px', 
+        height: '32px', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center', 
+        boxShadow: '0 4px 15px rgba(0,0,0,0.1)' 
+      }}
+    >
+      <Heart size={16} color={isWishlisted ? 'var(--danger)' : '#333'} fill={isWishlisted ? 'var(--danger)' : 'none'} />
+    </button>
+    <div style={{ position: 'relative' }}>
+      <img src={product.image} alt={product.name} style={{ width: '100%', aspectRatio: '4/5', objectFit: 'cover', filter: outOfStock ? 'grayscale(60%)' : 'none' }} />
+      {outOfStock && <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ background: 'rgba(0,0,0,0.7)', color: 'white', padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 700 }}>Sold Out</span></div>}
+      <div style={{ padding: '14px' }}>
+        <h3 style={{ fontSize: '14px', marginBottom: '8px', color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.2 }}>{product.name}</h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--accent-primary)' }}>Rs. {product.price}</span>
+          <span style={{ fontSize: '12px', textDecoration: 'line-through', color: 'var(--text-secondary)', opacity: 0.7 }}>Rs. {product.oldPrice}</span>
+        </div>
+      </div>
+    </div>
+  </motion.div>
+  )
+}
+
+// --- Components ---
+
+const LoginScreen = ({ onLogin }) => {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+
+  return (
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      style={{ 
+        padding: '60px 24px', 
+        textAlign: 'center',
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        background: 'radial-gradient(circle at top right, #f0f7ff, var(--bg-primary))'
+      }}
+    >
+      <div style={{ 
+        width: '100px', 
+        height: '100px', 
+        background: 'var(--accent-gradient)', 
+        borderRadius: '28px', 
+        margin: '0 auto 40px', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center', 
+        fontSize: '32px', 
+        fontWeight: 800,
+        color: 'white',
+        boxShadow: '0 20px 40px rgba(0,122,255,0.2)',
+        transform: 'rotate(-5deg)'
+      }}>
+        GS
+      </div>
+      
+      <h2 style={{ fontSize: '28px', marginBottom: '8px', color: 'var(--text-primary)' }}>Welcome Back</h2>
+      <p style={{ color: 'var(--text-secondary)', marginBottom: '40px', fontSize: '15px' }}>Sign in to continue shopping</p>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ position: 'relative' }}>
+          <input 
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email Address" 
+            style={{ 
+              width: '100%', 
+              padding: '18px 20px 18px 54px', 
+              borderRadius: 'var(--radius-md)', 
+              border: '1px solid rgba(0,0,0,0.08)', 
+              background: 'white',
+              fontSize: '15px',
+              boxShadow: '0 4px 10px rgba(0,0,0,0.02)'
+            }} 
+          />
+          <Mail size={20} style={{ position: 'absolute', left: '20px', top: '18px', color: 'var(--accent-primary)' }} />
+        </div>
+        <div style={{ position: 'relative' }}>
+          <input 
+            type="password" 
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password" 
+            style={{ 
+              width: '100%', 
+              padding: '18px 20px 18px 54px', 
+              borderRadius: 'var(--radius-md)', 
+              border: '1px solid rgba(0,0,0,0.08)', 
+              background: 'white',
+              fontSize: '15px',
+              boxShadow: '0 4px 10px rgba(0,0,0,0.02)'
+            }} 
+          />
+          <Lock size={20} style={{ position: 'absolute', left: '20px', top: '18px', color: 'var(--accent-primary)' }} />
+        </div>
+        
+        <button 
+          className="btn-primary"
+          onClick={() => (email && password) ? onLogin({ email }) : alert('Please enter credentials')} 
+          style={{ width: '100%', marginTop: '10px', fontSize: '16px' }}
+        >
+          Sign In
+        </button>
+        
+        <a href="#" style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '10px', textDecoration: 'none' }}>Forgot Password?</a>
+        
+        <div style={{ display: 'flex', alignItems: 'center', gap: '15px', margin: '20px 0' }}>
+          <div style={{ flex: 1, height: '1px', background: 'rgba(0,0,0,0.05)' }} />
+          <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 500 }}>OR</span>
+          <div style={{ flex: 1, height: '1px', background: 'rgba(0,0,0,0.05)' }} />
+        </div>
+        
+        <button style={{ 
+          background: 'white', 
+          padding: '16px', 
+          borderRadius: 'var(--radius-md)', 
+          fontSize: '15px', 
+          fontWeight: 600,
+          border: '1px solid rgba(0,0,0,0.08)',
+          color: 'var(--text-primary)',
+          boxShadow: '0 4px 10px rgba(0,0,0,0.02)'
+        }}>
+          Create New Account
+        </button>
+      </div>
+    </motion.div>
+  )
+}
+
+const CountdownTimer = () => {
+  return (
+    <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+      {[
+        { val: '12', label: 'HRS' },
+        { val: '45', label: 'MIN' },
+        { val: '30', label: 'SEC' }
+      ].map((t, i) => (
+        <div key={i} style={{ textAlign: 'center' }}>
+          <div style={{ 
+            background: 'rgba(255,255,255,0.2)', 
+            backdropFilter: 'blur(10px)', 
+            padding: '6px 8px', 
+            borderRadius: '8px', 
+            fontSize: '14px', 
+            fontWeight: 800,
+            minWidth: '34px',
+            color: 'white',
+            border: '1px solid rgba(255,255,255,0.1)'
+          }}>
+            {t.val}
+          </div>
+          <div style={{ fontSize: '8px', fontWeight: 700, marginTop: '4px', opacity: 0.8, color: 'white' }}>{t.label}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], priceFilter, setPriceFilter }) => (
+  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '0 0 160px 0' }}>
+    <header style={{ 
+      padding: '24px', 
+      display: 'flex', 
+      justifyContent: 'center', 
+      alignItems: 'center',
+      position: 'sticky',
+      top: 0,
+      zIndex: 50,
+      background: 'rgba(252, 252, 252, 0.8)',
+      backdropFilter: 'blur(20px)',
+      borderBottom: '1px solid rgba(0,0,0,0.05)'
+    }}>
+      <h1 style={{ fontSize: '22px', fontWeight: 800, background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>GetSmart</h1>
+    </header>
+
+    <div style={{ padding: '20px' }}>
+      <div style={{ 
+        height: '220px', 
+        borderRadius: '32px', 
+        background: 'linear-gradient(135deg, #1a1a1a 0%, #3a3a3a 100%)',
+        position: 'relative',
+        overflow: 'hidden',
+        marginBottom: '40px',
+        boxShadow: '0 20px 40px rgba(0,0,0,0.15)'
+      }}>
+        <div style={{ 
+          position: 'absolute', 
+          top: 0, 
+          left: 0, 
+          right: 0, 
+          bottom: 0, 
+          backgroundImage: 'url("https://images.unsplash.com/photo-1441984908747-d4121f2d5731?q=80&w=800")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          opacity: 0.4,
+          filter: 'grayscale(100%)'
+        }} />
+
+        <div style={{ position: 'relative', zIndex: 1, padding: '32px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+            <span style={{ background: 'var(--accent-primary)', color: 'white', fontSize: '10px', fontWeight: 800, padding: '4px 8px', borderRadius: '20px', textTransform: 'uppercase' }}>Flash Sale</span>
+          </div>
+          <h2 style={{ fontSize: '28px', fontWeight: 800, color: 'white', lineHeight: 1.1 }}>Exclusive Mid-Season <br/> Collections</h2>
+          <CountdownTimer />
+        </div>
+      </div>
+
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        gap: '12px',
+        padding: '16px 20px', 
+        background: 'white',
+        borderRadius: 'var(--radius-md)',
+        marginBottom: '32px',
+        boxShadow: '0 4px 15px rgba(0,0,0,0.02)',
+        border: '1px solid rgba(0,0,0,0.05)'
+      }}>
+        <Search size={20} color="var(--accent-primary)" />
+        <input 
+          type="text"
+          placeholder="Search products..."
+          value={searchQuery}
+          onChange={(e) => onSearch(e.target.value)}
+          style={{ 
+            border: 'none', 
+            background: 'none', 
+            width: '100%', 
+            fontSize: '15px', 
+            fontWeight: 500,
+            color: 'var(--text-primary)'
+          }}
+        />
+        {searchQuery && (
+          <X 
+            size={18} 
+            color="var(--text-secondary)" 
+            style={{ cursor: 'pointer' }} 
+            onClick={() => onSearch('')} 
+          />
+        )}
+      </div>
+
+      <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '8px', marginBottom: '24px', msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
+        {['All', 'Under Rs.3000', 'Sale', 'New'].map(filter => (
+          <button 
+            key={filter}
+            onClick={() => setPriceFilter(filter === 'All' ? null : filter)}
+            style={{ 
+              padding: '8px 16px', 
+              borderRadius: '20px', 
+              background: priceFilter === filter || (!priceFilter && filter === 'All') ? 'var(--accent-primary)' : 'white', 
+              color: priceFilter === filter || (!priceFilter && filter === 'All') ? 'white' : 'var(--text-primary)',
+              border: '1px solid',
+              borderColor: priceFilter === filter || (!priceFilter && filter === 'All') ? 'var(--accent-primary)' : 'rgba(0,0,0,0.05)', 
+              fontWeight: 600, 
+              fontSize: '13px', 
+              whiteSpace: 'nowrap' 
+            }}
+          >
+            {filter}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ 
+        background: 'linear-gradient(135deg, #fce4ec22, #e3f2fd33, #fff3e022)',
+        borderRadius: '24px',
+        padding: '24px 16px',
+        marginBottom: '40px',
+        border: '1px solid rgba(0,0,0,0.04)',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.02)'
+      }}>
+      <div style={{ display: 'flex', justifyContent: 'space-around', padding: '0 10px' }}>
+        {['Women', 'Men', 'Kids'].map(cat => (
+          <motion.div 
+            key={cat} 
+            whileTap={{ scale: 0.9 }}
+            onClick={() => onCategorySelect(cat)} 
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', cursor: 'pointer' }}
+          >
+            <div style={{ 
+              width: '72px', 
+              height: '72px', 
+              borderRadius: '50%', 
+              background: cat === 'Women' ? 'linear-gradient(135deg, #fce4ec, #f8bbd0)' : cat === 'Men' ? 'linear-gradient(135deg, #e3f2fd, #bbdefb)' : 'linear-gradient(135deg, #fff3e0, #ffe0b2)',
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              boxShadow: '0 10px 25px rgba(0,0,0,0.08)',
+              border: '2px solid rgba(255,255,255,0.8)'
+            }}>
+              {cat === 'Women' ? (
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#c2185b" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>
+                  <path d="M12 10c-4 0-6 3-6 6h12c0-3-2-6-6-6z"/>
+                  <path d="M9 22l3-6 3 6"/>
+                  <line x1="12" y1="16" x2="12" y2="22"/>
+                </svg>
+              ) : cat === 'Men' ? (
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1565c0" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>
+                  <rect x="7" y="12" width="10" height="10" rx="2"/>
+                  <line x1="12" y1="12" x2="12" y2="16"/>
+                  <path d="M9 12l3-2 3 2"/>
+                </svg>
+              ) : (
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#e65100" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2l2.4 4.8 5.6.8-4 3.8 1 5.6L12 14.6 6.8 17l1-5.6-4-3.8 5.6-.8z"/>
+                  <circle cx="12" cy="20" r="2"/>
+                </svg>
+              )}
+            </div>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{cat}</span>
+          </motion.div>
+        ))}
+      </div>
+      </div>
+
+      <div className="section-title">{searchQuery || priceFilter ? 'Search Results' : 'Featured Products'}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+        {products && products.length > 0 ? products.map(p => (
+          <ProductCard 
+            key={p.id} 
+            product={p} 
+            isWishlisted={wishlist.some(wp => wp.id === p.id)}
+            onToggleWishlist={onToggleWishlist}
+            onClick={() => onProductSelect(p)} 
+          />
+        )) : <p>Loading products...</p>}
+      </div>
+    </div>
+  </motion.div>
+)
+
+const CategoryView = ({ name, products = [], onProductSelect, onBack, wishlist = [], onToggleWishlist, searchQuery = '', onSearch, sortOrder, setSortOrder, priceFilter, setPriceFilter }) => (
+  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ paddingBottom: '160px' }}>
+    <header style={{ 
+      padding: '20px 24px', 
+      display: 'flex', 
+      justifyContent: 'space-between', 
+      alignItems: 'center',
+      position: 'sticky',
+      top: 0,
+      zIndex: 50,
+      background: 'rgba(252, 252, 252, 0.8)',
+      backdropFilter: 'blur(20px)',
+      borderBottom: '1px solid rgba(0,0,0,0.05)'
+    }}>
+      <button 
+        onClick={onBack} 
+        style={{ 
+          width: '40px', 
+          height: '40px', 
+          borderRadius: '12px', 
+          background: 'white', 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'center',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+          border: '1px solid rgba(0,0,0,0.05)'
+        }}
+      >
+        <ChevronRight size={20} style={{ transform: 'rotate(180deg)' }} />
+      </button>
+      <h1 style={{ fontSize: '20px', fontWeight: 700 }}>{name}</h1>
+      <div style={{ width: '40px' }} />
+    </header>
+
+    <div style={{ padding: '20px' }}>
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        gap: '12px',
+        padding: '14px 18px', 
+        background: 'white',
+        borderRadius: 'var(--radius-md)',
+        marginBottom: '24px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.02)',
+        border: '1px solid rgba(0,0,0,0.05)'
+      }}>
+        <Search size={18} color="var(--accent-primary)" />
+        <input 
+          type="text"
+          placeholder={`Search in ${name}...`}
+          value={searchQuery}
+          onChange={(e) => onSearch(e.target.value)}
+          style={{ 
+            border: 'none', 
+            background: 'none', 
+            width: '100%', 
+            fontSize: '14px', 
+            fontWeight: 500
+          }}
+        />
+      </div>
+
+      <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', position: 'relative' }}>
+        <div style={{ flex: 1, position: 'relative' }}>
+          <select 
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value)}
+            style={{ 
+              width: '100%',
+              padding: '12px 30px 12px 12px', 
+              background: 'white', 
+              borderRadius: '12px', 
+              fontSize: '13px', 
+              fontWeight: 600, 
+              border: '1px solid rgba(0,0,0,0.05)', 
+              boxShadow: '0 4px 12px rgba(0,0,0,0.02)',
+              appearance: 'none',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="default">Sort by: Default</option>
+            <option value="low-to-high">Price: Low to High</option>
+            <option value="high-to-low">Price: High to Low</option>
+            <option value="newest">Newest First</option>
+          </select>
+          <div style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
+            <ChevronRight size={14} style={{ transform: 'rotate(90deg)' }} />
+          </div>
+        </div>
+        <button 
+          onClick={() => {
+            // Cycle through price filters or open a menu (simulated for now by cycling)
+            const filters = ['All', 'Under Rs.3000', 'Sale', 'New'];
+            const currentIndex = filters.indexOf(priceFilter || 'All');
+            const nextIndex = (currentIndex + 1) % filters.length;
+            setPriceFilter(filters[nextIndex] === 'All' ? null : filters[nextIndex]);
+          }}
+          style={{ 
+            flex: 1, 
+            padding: '12px', 
+            background: priceFilter ? 'rgba(0,122,255,0.05)' : 'white', 
+            borderRadius: '12px', 
+            fontSize: '13px', 
+            fontWeight: 600, 
+            border: priceFilter ? '1px solid var(--accent-primary)' : '1px solid rgba(0,0,0,0.05)', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            gap: '8px', 
+            boxShadow: '0 4px 12px rgba(0,0,0,0.02)',
+            color: priceFilter ? 'var(--accent-primary)' : 'inherit'
+          }}
+        >
+          {priceFilter || 'Filters'} <Settings size={14} />
+        </button>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+        {products.length > 0 ? products.map(p => (
+          <ProductCard 
+            key={p.id} 
+            product={p} 
+            isWishlisted={wishlist.some(wp => wp.id === p.id)}
+            onToggleWishlist={onToggleWishlist}
+            onClick={() => onProductSelect(p)} 
+          />
+        )) : (
+          <div style={{ gridColumn: '1/3', textAlign: 'center', padding: '40px 0' }}>
+            <p style={{ color: 'var(--text-secondary)' }}>No products found matching your search.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  </motion.div>
+)
+
+const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, onAddToCart, wishlist = [], onProductSelect, productReviews = [], onAddReview, products = [] }) => {
+  const sizes = useMemo(() => {
+    if (product.sizes && typeof product.sizes === 'string') {
+      return product.sizes.split(',').map(s => s.trim()).filter(Boolean)
+    }
+    return ['S', 'M', 'L', 'XL'] // Default fallback
+  }, [product.sizes])
+
+  const [selectedSize, setSelectedSize] = useState(sizes[0] || 'M')
+  const [activeImage, setActiveImage] = useState(0)
+  const [note, setNote] = useState('')
+  const [reviewText, setReviewText] = useState('')
+  const [reviewRating, setReviewRating] = useState(5)
+
+  // Update selected size if product changes
+  useEffect(() => {
+    if (sizes.length > 0) setSelectedSize(sizes[0])
+  }, [product.id, sizes])
+
+  const relatedProducts = (products || []).filter(p => p.category === product?.category && p.id !== product?.id).slice(0, 4)
+
+  const handleSubmitReview = () => {
+    if (!reviewText.trim()) return
+    onAddReview({
+      user: 'You',
+      rating: reviewRating,
+      comment: reviewText,
+      date: 'Just now'
+    })
+    setReviewText('')
+  }
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ paddingBottom: '160px' }}>
+      <div style={{ position: 'relative' }}>
+        <AnimatePresence mode="wait">
+          <motion.img 
+            key={activeImage}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            src={product.gallery?.[activeImage] || product.image} 
+            style={{ width: '100%', aspectRatio: '1/1.1', objectFit: 'cover' }} 
+            alt={product.name} 
+          />
+        </AnimatePresence>
+        
+        {/* Image Dots */}
+        {product.gallery && (
+          <div style={{ position: 'absolute', bottom: '45px', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '8px', zIndex: 15 }}>
+            {product.gallery.map((_, idx) => (
+              <div 
+                key={idx} 
+                onClick={() => setActiveImage(idx)}
+                style={{ 
+                  width: activeImage === idx ? '24px' : '8px', 
+                  height: '8px', 
+                  borderRadius: '4px', 
+                  background: activeImage === idx ? 'var(--accent-primary)' : 'rgba(255,255,255,0.5)',
+                  transition: 'all 0.3s ease',
+                  cursor: 'pointer'
+                }} 
+              />
+            ))}
+          </div>
+        )}
+
+        <div style={{ position: 'absolute', top: '20px', left: '20px', right: '20px', display: 'flex', justifyContent: 'space-between', zIndex: 10 }}>
+          <button 
+            onClick={onBack} 
+            style={{ 
+              width: '44px', 
+              height: '44px', 
+              borderRadius: '14px', 
+              background: 'rgba(255,255,255,0.8)', 
+              backdropFilter: 'blur(10px)',
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center',
+              boxShadow: '0 4px 15px rgba(0,0,0,0.1)'
+            }}
+          >
+            <ChevronRight size={22} style={{ transform: 'rotate(180deg)' }} />
+          </button>
+          
+          <button 
+            onClick={() => onToggleWishlist(product)}
+            style={{ 
+              width: '44px', 
+              height: '44px', 
+              borderRadius: '14px', 
+              background: 'rgba(255,255,255,0.8)', 
+              backdropFilter: 'blur(10px)',
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center',
+              boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
+              color: isWishlisted ? 'var(--danger)' : '#000'
+            }}
+          >
+            <Heart size={22} fill={isWishlisted ? 'var(--danger)' : 'none'} />
+          </button>
+        </div>
+      </div>
+
+      <div style={{ 
+        padding: '30px 24px', 
+        background: 'var(--bg-primary)', 
+        marginTop: '-30px', 
+        borderRadius: '30px 30px 0 0',
+        position: 'relative',
+        zIndex: 20,
+        boxShadow: '0 -20px 40px rgba(0,0,0,0.05)'
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+          <div>
+            <span style={{ fontSize: '14px', color: 'var(--accent-primary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '1px' }}>{product.category} Collection</span>
+            <h2 style={{ fontSize: '26px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>{product.name}</h2>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--accent-primary)' }}>Rs. {product.price}</div>
+            <div style={{ fontSize: '14px', textDecoration: 'line-through', color: 'var(--text-secondary)', opacity: 0.6 }}>Rs. {product.oldPrice}</div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '32px' }}>
+          {[1,2,3,4,5].map(i => <Star key={i} size={14} fill={i <= 4 ? '#FFD700' : 'none'} color="#FFD700" />)}
+          <span style={{ fontSize: '13px', color: 'var(--text-secondary)', marginLeft: '4px' }}>({productReviews.length} reviews)</span>
+        </div>
+
+        {/* Size Selector */}
+        <div style={{ marginBottom: '32px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 700 }}>Select Size</h3>
+            <button style={{ fontSize: '13px', color: 'var(--accent-primary)', fontWeight: 600 }}>Size Guide</button>
+          </div>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            {sizes.map(size => (
+              <motion.button 
+                key={size} 
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setSelectedSize(size)}
+                style={{ 
+                  width: '56px', 
+                  height: '56px', 
+                  borderRadius: '16px', 
+                  border: selectedSize === size ? '2px solid var(--accent-primary)' : '1px solid rgba(0,0,0,0.08)',
+                  background: selectedSize === size ? 'rgba(0,122,255,0.05)' : 'white',
+                  fontWeight: 700,
+                  color: selectedSize === size ? 'var(--accent-primary)' : 'var(--text-primary)',
+                  boxShadow: selectedSize === size ? '0 8px 20px rgba(0,122,255,0.1)' : '0 4px 10px rgba(0,0,0,0.02)'
+                }}
+              >
+                {size}
+              </motion.button>
+            ))}
+          </div>
+        </div>
+
+        {/* Product Note */}
+        <div style={{ marginBottom: '32px' }}>
+          <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '16px' }}>Add a Note</h3>
+          <textarea 
+            placeholder="Any special instructions for this item?"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            style={{ 
+              width: '100%', 
+              height: '100px', 
+              padding: '16px', 
+              borderRadius: '20px', 
+              border: '1px solid rgba(0,0,0,0.08)', 
+              fontSize: '15px', 
+              background: '#f9f9f9',
+              resize: 'none'
+            }}
+          />
+        </div>
+
+        <button 
+          className="btn-primary"
+          onClick={() => onAddToCart({ ...product, selectedSize, note })} 
+          style={{ width: '100%', padding: '20px', fontSize: '18px', marginBottom: '40px' }}
+        >
+          Add to Cart
+        </button>
+
+        {/* Reviews Section */}
+        <div style={{ marginBottom: '40px' }}>
+          <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px' }}>Customer Reviews</h3>
+          
+          {/* Add Review Form */}
+          <div style={{ background: 'white', padding: '20px', borderRadius: '20px', border: '1px solid rgba(0,0,0,0.05)', marginBottom: '24px' }}>
+            <div style={{ display: 'flex', gap: '4px', marginBottom: '12px' }}>
+              {[1,2,3,4,5].map(i => (
+                <Star 
+                  key={i} 
+                  size={20} 
+                  fill={i <= reviewRating ? '#FFD700' : 'none'} 
+                  color="#FFD700" 
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setReviewRating(i)}
+                />
+              ))}
+            </div>
+            <textarea 
+              placeholder="Write your experience..."
+              value={reviewText}
+              onChange={(e) => setReviewText(e.target.value)}
+              style={{ width: '100%', height: '80px', border: 'none', background: '#fcfcfc', borderRadius: '12px', padding: '12px', fontSize: '14px', marginBottom: '12px', resize: 'none' }}
+            />
+            <button 
+              onClick={handleSubmitReview}
+              style={{ padding: '10px 20px', background: 'var(--accent-primary)', color: 'white', borderRadius: '12px', fontWeight: 700, fontSize: '13px' }}
+            >
+              Post Review
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {productReviews.length > 0 ? productReviews.map((r, i) => (
+              <div key={i} style={{ borderBottom: '1px solid rgba(0,0,0,0.05)', paddingBottom: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                  <span style={{ fontWeight: 700, fontSize: '15px' }}>{r.user}</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{r.date}</span>
+                </div>
+                <div style={{ display: 'flex', gap: '2px', marginBottom: '8px' }}>
+                  {[1,2,3,4,5].map(star => <Star key={star} size={12} fill={star <= r.rating ? '#FFD700' : 'none'} color="#FFD700" />)}
+                </div>
+                <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{r.comment}</p>
+              </div>
+            )) : <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '14px' }}>No reviews yet. Be the first to review!</p>}
+          </div>
+        </div>
+
+        {/* Related Products */}
+        <div style={{ marginBottom: '40px' }}>
+          <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px' }}>You Might Also Like</h3>
+          <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '10px' }} className="no-scrollbar">
+            {relatedProducts.map(rp => (
+              <div 
+                key={rp.id} 
+                onClick={() => { onProductSelect(rp); setActiveImage(0); }}
+                style={{ minWidth: '140px', cursor: 'pointer' }}
+              >
+                <img src={rp.image} style={{ width: '140px', height: '170px', objectFit: 'cover', borderRadius: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }} alt={rp.name} />
+                <div style={{ fontSize: '13px', fontWeight: 600, marginTop: '8px', color: 'var(--text-primary)' }}>{rp.name}</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-primary)' }}>Rs. {rp.price}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Specifications */}
+        <div style={{ marginBottom: '40px' }}>
+          <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>Specifications</h3>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            {['Export Quality', 'Smart Fit', 'Machine Wash', 'Breathable'].map(item => (
+              <div key={item} style={{ padding: '14px', background: 'white', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', fontWeight: 500 }}>
+                <CheckCircle size={16} color="var(--success)" /> {item}
+              </div>
+            ))}
+          </div>
+        </div>
+
+      </div>
+    </motion.div>
+  )
+}
+
+const WishlistView = ({ wishlist, onProductSelect, onRemove }) => (
+  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '0 0 160px 0' }}>
+    <header style={{ 
+      padding: '24px', 
+      display: 'flex', 
+      justifyContent: 'center', 
+      alignItems: 'center',
+      position: 'sticky',
+      top: 0,
+      zIndex: 50,
+      background: 'rgba(252, 252, 252, 0.8)',
+      backdropFilter: 'blur(20px)',
+      borderBottom: '1px solid rgba(0,0,0,0.05)'
+    }}>
+      <h1 style={{ fontSize: '20px', fontWeight: 700 }}>My Wishlist</h1>
+    </header>
+
+    <div style={{ padding: '24px' }}>
+      {wishlist.length === 0 ? (
+        <div style={{ 
+          textAlign: 'center', 
+          padding: '60px 24px', 
+          background: 'white', 
+          borderRadius: '32px', 
+          border: '2px dashed rgba(0,0,0,0.05)',
+          marginTop: '40px'
+        }}>
+          <div style={{ 
+            width: '80px', 
+            height: '80px', 
+            background: 'rgba(0,122,255,0.05)', 
+            borderRadius: '50%', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            margin: '0 auto 24px' 
+          }}>
+            <Heart size={40} color="var(--accent-primary)" opacity={0.3} />
+          </div>
+          <h3 style={{ fontSize: '20px', marginBottom: '8px' }}>Your wishlist is empty</h3>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: '1.5' }}>
+            Explore our collections and save your favorite items for later!
+          </p>
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          {wishlist.map(p => (
+            <div key={p.id} style={{ position: 'relative' }}>
+              <div onClick={() => onProductSelect(p)} style={{ cursor: 'pointer' }}>
+                <div style={{ 
+                  width: '100%', 
+                  aspectRatio: '1/1.2', 
+                  background: '#f0f0f0', 
+                  borderRadius: '16px', 
+                  overflow: 'hidden',
+                  boxShadow: '0 8px 20px rgba(0,0,0,0.05)'
+                }}>
+                  <img src={p.image} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt={p.name} />
+                </div>
+                <div style={{ fontSize: '14px', fontWeight: 600, marginTop: '12px', color: 'var(--text-primary)' }}>{p.name}</div>
+                <div style={{ fontSize: '15px', color: 'var(--accent-primary)', fontWeight: 700, marginTop: '4px' }}>Rs. {p.price}</div>
+              </div>
+              <button 
+                onClick={() => onRemove(p.id)}
+                style={{ 
+                  position: 'absolute', 
+                  top: '10px', 
+                  right: '10px', 
+                  background: 'rgba(255,255,255,0.9)', 
+                  backdropFilter: 'blur(10px)',
+                  border: 'none', 
+                  borderRadius: '50%', 
+                  width: '32px', 
+                  height: '32px', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center', 
+                  color: 'var(--danger)',
+                  boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  </motion.div>
+)
+
+const CartView = ({ cart, onUpdateQuantity, onRemove, onCheckout }) => {
+  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+  const shipping = subtotal > 0 ? 250 : 0
+  const total = subtotal + shipping
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '0 0 160px 0' }}>
+      <header style={{ 
+        padding: '24px', 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        background: 'rgba(252, 252, 252, 0.8)',
+        backdropFilter: 'blur(20px)',
+        borderBottom: '1px solid rgba(0,0,0,0.05)'
+      }}>
+        <h1 style={{ fontSize: '20px', fontWeight: 700 }}>My Cart</h1>
+      </header>
+
+      <div style={{ padding: '24px' }}>
+        {cart.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '60px 24px', background: 'white', borderRadius: '32px', border: '2px dashed rgba(0,0,0,0.05)', marginTop: '40px' }}>
+            <ShoppingBag size={48} color="var(--accent-primary)" opacity={0.3} style={{ marginBottom: '20px' }} />
+            <h3 style={{ fontSize: '20px', marginBottom: '8px' }}>Your cart is empty</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '30px' }}>Looks like you haven't added anything yet.</p>
+            <button className="btn-primary" onClick={() => window.location.reload()}>Start Shopping</button>
+          </div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '40px' }}>
+              {cart.map((item, idx) => (
+                <motion.div 
+                  key={`${item.id}-${item.selectedSize}`} 
+                  layout
+                  style={{ 
+                    display: 'flex', 
+                    gap: '16px', 
+                    background: 'white', 
+                    padding: '16px', 
+                    borderRadius: '20px', 
+                    boxShadow: 'var(--card-shadow)',
+                    border: '1px solid rgba(0,0,0,0.02)'
+                  }}
+                >
+                  <img src={item.image} style={{ width: '80px', height: '100px', objectFit: 'cover', borderRadius: '14px' }} alt="item" />
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <h4 style={{ fontSize: '15px', fontWeight: 700 }}>{item.name}</h4>
+                        <button onClick={() => onRemove(item.id, item.selectedSize)} style={{ color: 'var(--danger)', padding: '8px' }}><X size={18} /></button>
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--accent-primary)', fontWeight: 700, marginTop: '2px' }}>Size: {item.selectedSize}</div>
+                    </div>
+                    
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontWeight: 800, fontSize: '16px' }}>Rs. {item.price}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-secondary)', padding: '4px', borderRadius: '12px' }}>
+                        <button 
+                          onClick={() => onUpdateQuantity(item.id, item.selectedSize, -1)}
+                          style={{ width: '28px', height: '28px', background: 'white', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}
+                        >-</button>
+                        <span style={{ fontWeight: 700, fontSize: '14px', minWidth: '20px', textAlign: 'center' }}>{item.quantity}</span>
+                        <button 
+                          onClick={() => onUpdateQuantity(item.id, item.selectedSize, 1)}
+                          style={{ width: '28px', height: '28px', background: 'white', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}
+                        >+</button>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+
+            <div style={{ background: 'var(--bg-secondary)', padding: '24px', borderRadius: '24px', marginBottom: '32px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Subtotal</span>
+                <span style={{ fontWeight: 700 }}>Rs. {subtotal}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Shipping</span>
+                <span style={{ fontWeight: 700 }}>Rs. {shipping}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '16px' }}>
+                <span style={{ fontSize: '18px', fontWeight: 700 }}>Total Amount</span>
+                <span style={{ fontSize: '22px', fontWeight: 800, color: 'var(--accent-primary)' }}>Rs. {total}</span>
+              </div>
+            </div>
+
+            <button className="btn-primary" onClick={onCheckout} style={{ width: '100%', padding: '20px', fontSize: '18px' }}>
+              Proceed to Checkout
+            </button>
+          </>
+        )}
+      </div>
+    </motion.div>
+  )
+}
+
+const CheckoutView = ({ cart, shippingInfo, setShippingInfo, onContinue }) => {
+  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+  const shipping = subtotal > 0 ? 250 : 0
+  const total = subtotal + shipping
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '0 0 160px 0' }}>
+      <header style={{ 
+        padding: '24px', 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        background: 'rgba(252, 252, 252, 0.8)',
+        backdropFilter: 'blur(20px)',
+        borderBottom: '1px solid rgba(0,0,0,0.05)'
+      }}>
+        <h1 style={{ fontSize: '20px', fontWeight: 700 }}>Checkout</h1>
+      </header>
+
+      <div style={{ padding: '24px' }}>
+        {/* Delivery Details */}
+        <div style={{ background: 'white', padding: '24px', marginBottom: '24px', borderRadius: '24px', boxShadow: 'var(--card-shadow)', border: '1px solid rgba(0,0,0,0.03)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
+            <div style={{ width: '32px', height: '32px', background: 'rgba(0,122,255,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Package size={18} color="var(--accent-primary)" />
+            </div>
+            <h3 style={{ fontSize: '18px', fontWeight: 700 }}>Delivery Details</h3>
+          </div>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <input 
+              placeholder="Full Name"
+              value={shippingInfo.name}
+              onChange={(e) => setShippingInfo({...shippingInfo, name: e.target.value})}
+              style={{ width: '100%', padding: '16px', borderRadius: '14px', border: '1px solid rgba(0,0,0,0.08)', fontSize: '15px', background: '#fcfcfc' }}
+            />
+            <input 
+              placeholder="Email Address"
+              type="email"
+              value={shippingInfo.email}
+              onChange={(e) => setShippingInfo({...shippingInfo, email: e.target.value})}
+              style={{ width: '100%', padding: '16px', borderRadius: '14px', border: '1px solid rgba(0,0,0,0.08)', fontSize: '15px', background: '#fcfcfc' }}
+            />
+            <input 
+              placeholder="Phone Number"
+              type="tel"
+              value={shippingInfo.phone || ''}
+              onChange={(e) => setShippingInfo({...shippingInfo, phone: e.target.value})}
+              style={{ width: '100%', padding: '16px', borderRadius: '14px', border: '1px solid rgba(0,0,0,0.08)', fontSize: '15px', background: '#fcfcfc' }}
+            />
+            <textarea 
+              placeholder="Shipping Address"
+              value={shippingInfo.address}
+              onChange={(e) => setShippingInfo({...shippingInfo, address: e.target.value})}
+              style={{ width: '100%', height: '80px', padding: '16px', borderRadius: '14px', border: '1px solid rgba(0,0,0,0.08)', fontSize: '15px', background: '#fcfcfc', resize: 'none' }}
+            />
+            
+            <div style={{ height: '1px', background: 'rgba(0,0,0,0.05)', margin: '8px 0' }} />
+            <h4 style={{ fontSize: '15px', fontWeight: 600 }}>Payment Method</h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {[
+                { id: 'Easypaisa', icon: Smartphone, label: 'Easypaisa / JazzCash' },
+                { id: 'Bank Transfer', icon: Building2, label: 'Direct Bank Transfer' },
+                { id: 'COD', icon: Package, label: 'Cash on Delivery (COD)' }
+              ].map(method => (
+                <button 
+                  key={method.id}
+                  onClick={() => setShippingInfo({ ...shippingInfo, paymentMethod: method.id })}
+                  style={{ 
+                    display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', 
+                    borderRadius: '14px', border: shippingInfo.paymentMethod === method.id ? '2px solid var(--accent-primary)' : '1px solid rgba(0,0,0,0.08)',
+                    background: shippingInfo.paymentMethod === method.id ? 'rgba(0,122,255,0.05)' : '#fcfcfc',
+                    width: '100%', cursor: 'pointer', transition: 'all 0.2s', textAlign: 'left'
+                  }}
+                >
+                  <method.icon size={20} color={shippingInfo.paymentMethod === method.id ? 'var(--accent-primary)' : '#666'} />
+                  <span style={{ fontWeight: 600, fontSize: '14px', color: shippingInfo.paymentMethod === method.id ? 'var(--text-primary)' : '#444' }}>{method.label}</span>
+                  {shippingInfo.paymentMethod === method.id && <div style={{ marginLeft: 'auto', width: '20px', height: '20px', borderRadius: '50%', background: 'var(--accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CheckCircle size={12} color="white" /></div>}
+                </button>
+              ))}
+            </div>
+
+            {shippingInfo.paymentMethod === 'Easypaisa' && (
+              <div style={{ padding: '16px', background: 'rgba(52,199,89,0.05)', borderRadius: '12px', border: '1px solid rgba(52,199,89,0.1)', fontSize: '13px' }}>
+                <p style={{ color: 'var(--success)', fontWeight: 600 }}>Instructions:</p>
+                <p style={{ color: '#666', marginTop: '4px' }}>Please send payment to <strong>0300-1234567</strong> and enter Transaction ID in notes.</p>
+              </div>
+            )}
+            {shippingInfo.paymentMethod === 'Bank Transfer' && (
+              <div style={{ padding: '16px', background: 'rgba(59,130,246,0.05)', borderRadius: '12px', border: '1px solid rgba(59,130,246,0.1)', fontSize: '13px' }}>
+                <p style={{ color: '#3b82f6', fontWeight: 600 }}>Bank Account Details:</p>
+                <p style={{ color: '#666', marginTop: '4px' }}>Meezan Bank: <strong>0123-4567-8901</strong><br/>Account Title: GetSmart Store</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Order Summary */}
+        <div style={{ background: 'white', padding: '24px', marginBottom: '24px', borderRadius: '24px', boxShadow: 'var(--card-shadow)', border: '1px solid rgba(0,0,0,0.03)' }}>
+          <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px' }}>Order Summary</h3>
+          {cart.length === 0 ? <p style={{ color: 'var(--text-secondary)' }}>Your cart is empty.</p> : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {cart.map((item, idx) => (
+                <div key={idx} style={{ display: 'flex', gap: '16px', borderBottom: '1px solid rgba(0,0,0,0.05)', paddingBottom: '20px' }}>
+                  <img src={item.image} style={{ width: '60px', height: '75px', objectFit: 'cover', borderRadius: '12px' }} alt="item" />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>{item.name}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--accent-primary)', fontWeight: 700, margin: '4px 0' }}>Size: {item.selectedSize}</div>
+                    <div style={{ fontWeight: 800, fontSize: '15px' }}>Rs. {item.price}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Total Calculation */}
+        <div style={{ background: 'var(--bg-secondary)', padding: '24px', borderRadius: '24px', marginBottom: '32px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '15px' }}>
+            <span style={{ color: 'var(--text-secondary)' }}>Subtotal</span>
+            <span style={{ fontWeight: 600 }}>Rs. {subtotal}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontSize: '15px' }}>
+            <span style={{ color: 'var(--text-secondary)' }}>Shipping</span>
+            <span style={{ fontWeight: 600 }}>Rs. {shipping}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '16px' }}>
+            <span style={{ fontSize: '18px', fontWeight: 700 }}>Total</span>
+            <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--accent-primary)' }}>Rs. {total}</span>
+          </div>
+        </div>
+
+        <button 
+          className="btn-primary"
+          disabled={cart.length === 0 || !shippingInfo.name || !shippingInfo.address || !shippingInfo.phone} 
+          onClick={() => onContinue({ total, subtotal, shipping, payment_method: shippingInfo.paymentMethod })} 
+          style={{ width: '100%', opacity: (cart.length > 0 && shippingInfo.name && shippingInfo.address && shippingInfo.phone) ? 1 : 0.5 }}
+        >
+          Complete Purchase
+        </button>
+      </div>
+    </motion.div>
+  )
+}
+
+const ConfirmedView = ({ orderDetails, shippingInfo, onContinueShopping, onTrackOrder }) => (
+  <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} style={{ padding: '40px 24px', textAlign: 'center' }}>
+    <div style={{ 
+      width: '100px', 
+      height: '100px', 
+      background: 'var(--success)', 
+      borderRadius: '50%', 
+      margin: '0 auto 32px', 
+      display: 'flex', 
+      alignItems: 'center', 
+      justifyContent: 'center',
+      boxShadow: '0 15px 30px rgba(52,199,89,0.2)',
+      color: 'white'
+    }}>
+      <CheckCircle size={50} />
+    </div>
+    
+    <h1 style={{ fontSize: '28px', marginBottom: '12px' }}>Order Placed!</h1>
+    <p style={{ color: 'var(--text-secondary)', marginBottom: '40px', lineHeight: '1.6' }}>
+      Thank you for shopping with GetSmart{shippingInfo.name ? `, ${shippingInfo.name.split(' ')[0]}` : ''}! Your order is being processed.
+    </p>
+    
+    <div style={{ background: 'white', padding: '24px', borderRadius: '24px', textAlign: 'left', boxShadow: 'var(--card-shadow)', border: '1px solid rgba(0,0,0,0.03)', marginBottom: '40px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+        <span style={{ fontSize: '14px', color: 'var(--text-secondary)', fontWeight: 500 }}>Order ID</span>
+        <span style={{ fontWeight: 700 }}>#GS-{String(orderDetails?.order_id || '').padStart(3, '0')}</span>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+        <span style={{ fontSize: '14px', color: 'var(--text-secondary)', fontWeight: 500 }}>Status</span>
+        <span style={{ color: '#f59e0b', fontWeight: 700 }}>Processing</span>
+      </div>
+      <div style={{ height: '1px', background: 'rgba(0,0,0,0.05)', marginBottom: '20px' }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <span style={{ fontSize: '16px', fontWeight: 600 }}>Total Paid</span>
+        <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-primary)' }}>Rs. {Number(orderDetails?.total || 0).toLocaleString()}</span>
+      </div>
+    </div>
+
+    <button className="btn-primary" onClick={onTrackOrder} style={{ width: '100%', padding: '18px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+      <Truck size={20} /> Track My Order
+    </button>
+    <button onClick={onContinueShopping} style={{ width: '100%', padding: '16px', background: 'rgba(0,122,255,0.05)', color: 'var(--accent-primary)', borderRadius: '16px', fontSize: '16px', fontWeight: 700 }}>
+      Continue Shopping
+    </button>
+  </motion.div>
+)
+
+const ChatOverlay = ({ isOpen, onClose, user, messages, onSendMessage }) => {
+  const [input, setInput] = useState('')
+  const scrollRef = React.useRef(null)
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+  }, [messages, isOpen])
+
+  if (!isOpen) return null
+
+  return (
+    <motion.div 
+      initial={{ opacity: 0, y: 100 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      exit={{ opacity: 0, y: 100 }}
+      style={{ 
+        position: 'fixed', bottom: '100px', right: '20px', 
+        width: '360px', height: '500px', background: 'white', borderRadius: '24px', 
+        boxShadow: '0 20px 50px rgba(0,0,0,0.2)', zIndex: 1000,
+        display: 'flex', flexDirection: 'column', overflow: 'hidden',
+        border: '1px solid rgba(0,0,0,0.05)'
+      }}
+    >
+      <div style={{ padding: '20px', background: 'var(--accent-gradient)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <MessageSquare size={20} />
+          <span style={{ fontWeight: 700 }}>Live Support</span>
+        </div>
+        <button onClick={onClose} style={{ color: 'white', padding: '5px' }}><X size={20} /></button>
+      </div>
+
+      <div ref={scrollRef} style={{ flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px', background: '#f8f9fa' }}>
+        {messages.length === 0 ? (
+          <div style={{ textAlign: 'center', marginTop: '100px', color: '#999' }}>
+            <p>Hi! How can we help you today?</p>
+          </div>
+        ) : messages.map((m, i) => (
+          <div key={i} style={{ 
+            alignSelf: m.sender === 'customer' ? 'flex-end' : 'flex-start',
+            maxWidth: '80%',
+            padding: '12px 16px',
+            borderRadius: m.sender === 'customer' ? '18px 18px 2px 18px' : '18px 18px 18px 2px',
+            background: m.sender === 'customer' ? 'var(--accent-primary)' : 'white',
+            color: m.sender === 'customer' ? 'white' : 'var(--text-primary)',
+            fontSize: '14px',
+            boxShadow: '0 2px 5px rgba(0,0,0,0.05)',
+            position: 'relative'
+          }}>
+            {m.message}
+          </div>
+        ))}
+      </div>
+
+      <div style={{ padding: '16px', borderTop: '1px solid #eee', display: 'flex', gap: '10px', background: 'white' }}>
+        <input 
+          placeholder="Type a message..." 
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyPress={(e) => e.key === 'Enter' && (onSendMessage(input), setInput(''))}
+          style={{ flex: 1, border: 'none', background: '#f0f2f5', padding: '12px 18px', borderRadius: '24px', fontSize: '14px' }}
+        />
+        <button 
+          onClick={() => { onSendMessage(input); setInput('') }}
+          style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--accent-primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Send size={18} />
+        </button>
+      </div>
+    </motion.div>
+  )
+}
+
+const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen }) => {
+  const [orders, setOrders] = useState([])
+  const [expandedOrder, setExpandedOrder] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!user?.email) return;
+    const fetchOrders = () => {
+      fetch(`${API_URL}/orders?email=${user.email}`)
+        .then(r => r.json())
+        .then(data => {
+          setOrders(data)
+          setLoading(false)
+        })
+        .catch(() => setLoading(false))
+    };
+    fetchOrders();
+    const interval = setInterval(fetchOrders, 10000); // Auto refresh order status
+    return () => clearInterval(interval);
+  }, [user?.email])
+
+  const statusSteps = ['Processing', 'Shipped', 'Delivered']
+  const getStepIndex = (status) => statusSteps.indexOf(status)
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ paddingBottom: '160px' }}>
+      <header style={{ 
+        padding: '24px', 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        background: 'rgba(252, 252, 252, 0.8)',
+        backdropFilter: 'blur(20px)',
+        borderBottom: '1px solid rgba(0,0,0,0.05)'
+      }}>
+        <h1 style={{ fontSize: '20px', fontWeight: 700 }}>My Profile</h1>
+      </header>
+
+      <div style={{ padding: '24px' }}>
+        {/* Profile Header */}
+        <div style={{ 
+          background: 'white', 
+          padding: '30px 24px', 
+          borderRadius: '24px', 
+          boxShadow: 'var(--card-shadow)', 
+          textAlign: 'center',
+          marginBottom: '32px',
+          border: '1px solid rgba(0,0,0,0.03)'
+        }}>
+          <div style={{ 
+            width: '80px', 
+            height: '80px', 
+            borderRadius: '50%', 
+            background: 'var(--accent-gradient)', 
+            margin: '0 auto 16px', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            fontSize: '32px',
+            color: 'white',
+            fontWeight: 800
+          }}>
+            {user?.email ? user.email[0].toUpperCase() : 'U'}
+          </div>
+          <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '4px' }}>{user?.email ? user.email.split('@')[0] : 'Guest'}</h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>{user?.email || 'guest@getsmart.com'}</p>
+        </div>
+
+        {/* Order History Section */}
+        <div className="section-title">My Orders</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '40px' }}>
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>Loading orders...</div>
+          ) : orders.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '40px 24px', background: 'white', borderRadius: '24px', border: '2px dashed rgba(0,0,0,0.05)' }}>
+              <Package size={40} color="var(--accent-primary)" opacity={0.3} style={{ marginBottom: '16px' }} />
+              <h3 style={{ fontSize: '18px', marginBottom: '6px' }}>No orders yet</h3>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Your order history will appear here.</p>
+            </div>
+          ) : orders.map(order => (
+            <div key={order.id} style={{ 
+              background: 'white', 
+              padding: '20px', 
+              borderRadius: '20px', 
+              boxShadow: 'var(--card-shadow)',
+              border: expandedOrder === order.id ? '2px solid var(--accent-primary)' : '1px solid rgba(0,0,0,0.02)',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+              onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
+                <span style={{ fontWeight: 700, fontSize: '15px' }}>Order #GS-{String(order.id).padStart(3, '0')}</span>
+                <span style={{ 
+                  fontSize: '12px', 
+                  fontWeight: 700, 
+                  padding: '4px 10px', 
+                  borderRadius: '20px',
+                  background: order.status === 'Delivered' ? 'rgba(52,199,89,0.1)' : order.status === 'Shipped' ? 'rgba(59,130,246,0.1)' : order.status === 'Cancelled' ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)',
+                  color: order.status === 'Delivered' ? 'var(--success)' : order.status === 'Shipped' ? '#3b82f6' : order.status === 'Cancelled' ? '#ef4444' : '#f59e0b'
+                }}>
+                  {order.status}
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', color: 'var(--text-secondary)' }}>
+                <span>{new Date(order.created_at).toLocaleDateString('en-PK', { year: 'numeric', month: 'short', day: 'numeric' })} • {order.items?.length || 0} items</span>
+                <span style={{ fontWeight: 800, color: 'var(--text-primary)' }}>Rs. {Number(order.total).toLocaleString()}</span>
+              </div>
+
+              {/* Expanded Order Details */}
+              <AnimatePresence>
+              {expandedOrder === order.id && (
+                <motion.div 
+                  initial={{ height: 0, opacity: 0 }} 
+                  animate={{ height: 'auto', opacity: 1 }} 
+                  exit={{ height: 0, opacity: 0 }}
+                  style={{ overflow: 'hidden' }}
+                >
+                  <div style={{ borderTop: '1px solid rgba(0,0,0,0.05)', marginTop: '16px', paddingTop: '16px' }}>
+                    {/* Tracking Timeline */}
+                    {order.status !== 'Cancelled' && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', padding: '0 8px' }}>
+                        {statusSteps.map((step, i) => {
+                          const active = i <= getStepIndex(order.status)
+                          return (
+                            <div key={step} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', flex: 1, position: 'relative' }}>
+                              {i > 0 && <div style={{ position: 'absolute', top: '12px', right: '50%', width: '100%', height: '2px', background: active ? 'var(--accent-primary)' : '#eee', zIndex: 0 }} />}
+                              <div style={{ 
+                                width: '24px', height: '24px', borderRadius: '50%', 
+                                background: active ? 'var(--accent-primary)' : '#eee', 
+                                display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1,
+                                boxShadow: active ? '0 4px 10px rgba(0,122,255,0.2)' : 'none'
+                              }}>
+                                {i === 0 ? <Clock size={12} color={active ? 'white' : '#999'} /> : i === 1 ? <Truck size={12} color={active ? 'white' : '#999'} /> : <CheckCircle size={12} color={active ? 'white' : '#999'} />}
+                              </div>
+                              <span style={{ fontSize: '10px', fontWeight: 600, color: active ? 'var(--accent-primary)' : '#999' }}>{step}</span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+
+                    {/* Items */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {(order.items || []).map((item, idx) => (
+                        <div key={idx} style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                          {item.product_image && <img src={item.product_image} style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} alt="" />}
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: '13px', fontWeight: 600 }}>{item.product_name || 'Product'}</div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Qty: {item.quantity} {item.size ? `• Size: ${item.size}` : ''}</div>
+                          </div>
+                          <span style={{ fontSize: '13px', fontWeight: 700 }}>Rs. {Number(item.price).toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+              </AnimatePresence>
+            </div>
+          ))}
+        </div>
+
+        {/* Support Section */}
+        <div className="section-title">Customer Care</div>
+        <div style={{ 
+          background: 'white', 
+          padding: '24px', 
+          borderRadius: '24px', 
+          boxShadow: 'var(--card-shadow)',
+          border: '1px solid rgba(0,0,0,0.02)',
+          marginBottom: '32px'
+        }}>
+          <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '20px', lineHeight: '1.6' }}>
+            Need help with your order or have a question? Our team is available 24/7.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <button style={{ 
+              width: '100%', 
+              padding: '14px', 
+              background: '#fcfcfc', 
+              borderRadius: '14px', 
+              border: '1px solid rgba(0,0,0,0.05)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              fontSize: '14px',
+              fontWeight: 600
+            }}>
+              <Mail size={18} color="var(--accent-primary)" /> Email Support
+            </button>
+            <button 
+              onClick={onChatOpen}
+              style={{ 
+                width: '100%', 
+                padding: '14px', 
+                background: '#fcfcfc', 
+                borderRadius: '14px', 
+                border: '1px solid rgba(0,0,0,0.05)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                fontSize: '14px',
+                fontWeight: 600
+              }}
+            >
+              <CheckCircle size={18} color="var(--success)" /> Live Chat
+            </button>
+          </div>
+        </div>
+
+        <button 
+          onClick={onLogout}
+          style={{ 
+            width: '100%', 
+            padding: '18px', 
+            borderRadius: '16px', 
+            background: 'rgba(255,59,48,0.05)', 
+            color: 'var(--danger)',
+            fontSize: '16px',
+            fontWeight: 700,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px'
+          }}
+        >
+          <LogOut size={20} /> Sign Out
+        </button>
+      </div>
+    </motion.div>
+  )
+}
+
+const AdminView = ({ products, onAddProduct, onBack }) => {
+  const [newProduct, setNewProduct] = useState({ name: '', price: '', stock: '', description: '', category: 'Men', image: null })
+  const [isDragging, setIsDragging] = useState(false)
+  const [activeTab, setActiveTab] = useState('overview')
+
+  const handleImageUpload = (file) => {
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (e) => setNewProduct(prev => ({ ...prev, image: e.target.result }))
+    reader.readAsDataURL(file)
+  }
+
+  const onDragOver = (e) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const onDragLeave = (e) => {
+    e.preventDefault()
+    setIsDragging(false)
+  }
+
+  const onDrop = (e) => {
+    e.preventDefault()
+    setIsDragging(false)
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleImageUpload(e.dataTransfer.files[0])
+    }
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (!newProduct.name || !newProduct.price) return
+    onAddProduct({ 
+      ...newProduct, 
+      price: parseInt(newProduct.price), 
+      oldPrice: parseInt(newProduct.price) * 1.2,
+      stock: parseInt(newProduct.stock) || 0,
+      description: newProduct.description,
+      image: newProduct.image || 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=400'
+    })
+    setNewProduct({ name: '', price: '', stock: '', description: '', category: 'Men', image: null })
+    alert('Product added successfully!')
+  }
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '0 0 160px 0' }}>
+      <header style={{ 
+        padding: '24px', 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        background: 'rgba(252, 252, 252, 0.8)',
+        backdropFilter: 'blur(20px)',
+        borderBottom: '1px solid rgba(0,0,0,0.05)'
+      }}>
+        <h1 style={{ fontSize: '20px', fontWeight: 700 }}>Admin Dashboard</h1>
+      </header>
+
+      <div style={{ display: 'flex', padding: '0 24px', gap: '8px', marginBottom: '24px', marginTop: '16px', overflowX: 'auto', msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
+        {['overview', 'messages', 'inventory'].map(tab => (
+          <button 
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            style={{
+              padding: '10px 20px',
+              borderRadius: '20px',
+              fontWeight: 700,
+              fontSize: '14px',
+              textTransform: 'capitalize',
+              whiteSpace: 'nowrap',
+              background: activeTab === tab ? 'var(--accent-primary)' : 'rgba(0,0,0,0.05)',
+              color: activeTab === tab ? 'white' : 'var(--text-primary)'
+            }}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ padding: '0 24px 24px 24px' }}>
+        {activeTab === 'overview' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ background: 'var(--accent-gradient)', padding: '24px', borderRadius: '24px', color: 'white', boxShadow: '0 10px 30px rgba(0,122,255,0.2)' }}>
+              <div style={{ opacity: 0.8, fontSize: '14px', fontWeight: 600, marginBottom: '8px' }}>Total Sales (This Month)</div>
+              <div style={{ fontSize: '32px', fontWeight: 800 }}>Rs. 1,42,500</div>
+              <div style={{ marginTop: '16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 8px', borderRadius: '8px' }}>+15% from last month</span>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '16px' }}>
+              <div style={{ flex: 1, background: 'white', padding: '20px', borderRadius: '20px', border: '1px solid rgba(0,0,0,0.05)', boxShadow: 'var(--card-shadow)' }}>
+                <div style={{ opacity: 0.6, fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Active Orders</div>
+                <div style={{ fontSize: '24px', fontWeight: 800 }}>24</div>
+              </div>
+              <div style={{ flex: 1, background: 'white', padding: '20px', borderRadius: '20px', border: '1px solid rgba(0,0,0,0.05)', boxShadow: 'var(--card-shadow)' }}>
+                <div style={{ opacity: 0.6, fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Customers</div>
+                <div style={{ fontSize: '24px', fontWeight: 800 }}>892</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'messages' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {[
+              { id: 1, name: 'Ahmed R.', subject: 'Order Delay', time: '2h ago', status: 'unread' },
+              { id: 2, name: 'Sana K.', subject: 'Return Request', time: '5h ago', status: 'read' },
+              { id: 3, name: 'Zain B.', subject: 'Product Question', time: '1d ago', status: 'read' },
+            ].map(msg => (
+              <div key={msg.id} style={{ background: 'white', padding: '20px', borderRadius: '20px', border: '1px solid rgba(0,0,0,0.05)', boxShadow: 'var(--card-shadow)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ fontWeight: 700 }}>{msg.name}</div>
+                    {msg.status === 'unread' && <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-primary)' }} />}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{msg.time}</div>
+                </div>
+                <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-secondary)' }}>{msg.subject}</div>
+                <button style={{ marginTop: '12px', fontSize: '13px', color: 'var(--accent-primary)', fontWeight: 700 }}>Reply</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'inventory' && (
+          <>
+        <div className="section-title">Add New Product</div>
+        <form onSubmit={handleSubmit} style={{ background: 'white', padding: '24px', borderRadius: '24px', boxShadow: 'var(--card-shadow)', marginBottom: '40px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div 
+            onDragOver={onDragOver}
+            onDragLeave={onDragLeave}
+            onDrop={onDrop}
+            style={{ 
+              border: `2px dashed ${isDragging ? 'var(--accent-primary)' : '#ddd'}`, 
+              borderRadius: '16px', 
+              padding: '20px', 
+              textAlign: 'center',
+              background: isDragging ? 'rgba(0,122,255,0.05)' : '#fcfcfc',
+              cursor: 'pointer',
+              position: 'relative',
+              overflow: 'hidden',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              minHeight: '120px'
+            }}
+          >
+            <input 
+              type="file" 
+              accept="image/*" 
+              onChange={e => handleImageUpload(e.target.files[0])} 
+              style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
+            />
+            {newProduct.image ? (
+              <img src={newProduct.image} alt="Preview" style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '12px' }} />
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
+                <Upload size={32} color="var(--accent-primary)" opacity={0.5} />
+                <span style={{ fontSize: '14px', fontWeight: 600 }}>Drag & Drop Image</span>
+                <span style={{ fontSize: '12px' }}>or click to browse</span>
+              </div>
+            )}
+          </div>
+          <input 
+            placeholder="Product Name" 
+            value={newProduct.name}
+            onChange={e => setNewProduct({...newProduct, name: e.target.value})}
+            style={{ padding: '14px', borderRadius: '12px', border: '1px solid #eee' }}
+          />
+          <input 
+            placeholder="Price (Rs.)" 
+            type="number"
+            value={newProduct.price}
+            onChange={e => setNewProduct({...newProduct, price: e.target.value})}
+            style={{ padding: '14px', borderRadius: '12px', border: '1px solid #eee' }}
+          />
+          <input 
+            placeholder="Stock Quantity" 
+            type="number"
+            value={newProduct.stock}
+            onChange={e => setNewProduct({...newProduct, stock: e.target.value})}
+            style={{ padding: '14px', borderRadius: '12px', border: '1px solid #eee' }}
+          />
+          <textarea 
+            placeholder="Product Requirements / Description" 
+            value={newProduct.description}
+            onChange={e => setNewProduct({...newProduct, description: e.target.value})}
+            style={{ padding: '14px', borderRadius: '12px', border: '1px solid #eee', resize: 'none', height: '80px' }}
+          />
+          <select 
+            value={newProduct.category}
+            onChange={e => setNewProduct({...newProduct, category: e.target.value})}
+            style={{ padding: '14px', borderRadius: '12px', border: '1px solid #eee', background: 'white' }}
+          >
+            <option>Men</option>
+            <option>Women</option>
+            <option>Kids</option>
+          </select>
+          <button type="submit" className="btn-primary" style={{ padding: '16px' }}>Add to Inventory</button>
+        </form>
+
+        <div className="section-title">Current Inventory ({products.length} Items)</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {products.map(p => (
+            <div key={p.id} style={{ display: 'flex', gap: '12px', background: 'white', padding: '12px', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.02)', alignItems: 'center' }}>
+              <img src={p.image} style={{ width: '50px', height: '50px', objectFit: 'cover', borderRadius: '8px' }} alt="" />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 700, fontSize: '14px' }}>{p.name}</div>
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  {p.category} • Rs. {p.price}
+                  {p.stock !== undefined && ` • Stock: ${p.stock}`}
+                </div>
+                {p.description && <div style={{ fontSize: '11px', color: '#888', marginTop: '4px' }}>{p.description.substring(0, 40)}{p.description.length > 40 ? '...' : ''}</div>}
+              </div>
+              <button style={{ color: 'var(--danger)', padding: '8px' }}><X size={18} /></button>
+            </div>
+          ))}
+        </div>
+        </>
+        )}
+      </div>
+    </motion.div>
+  )
+}
+
+export default function App() {
+  const [products, setProducts] = useState(PRODUCTS_DATA)
+  const [user, setUser] = useState(() => { const saved = localStorage.getItem('gs_user'); return saved ? JSON.parse(saved) : null })
+  const [screen, setScreen] = useState(() => { const savedUser = localStorage.getItem('gs_user'); return savedUser ? 'home' : 'login' }) 
+  const [cart, setCart] = useState(() => { const saved = localStorage.getItem('gs_cart'); return saved ? JSON.parse(saved) : [] })
+  const [wishlist, setWishlist] = useState(() => { const saved = localStorage.getItem('gs_wishlist'); return saved ? JSON.parse(saved) : [] })
+  const [priceFilter, setPriceFilter] = useState(null)
+  const [sortOrder, setSortOrder] = useState('default')
+  const toast = useToast()
+
+  // Fetch products from real API
+  useEffect(() => {
+    fetch(`${API_URL}/products`)
+      .then(r => r.json())
+      .then(data => {
+        const mapped = data.map(p => ({
+          ...p,
+          oldPrice: p.old_price || p.oldPrice || Math.round(p.price * 1.2),
+          gallery: p.image ? [p.image] : []
+        }));
+        setProducts(mapped);
+      })
+      .catch(() => console.log('API not available, using local data'));
+  }, [])
+
+  useEffect(() => { localStorage.setItem('gs_user', JSON.stringify(user)) }, [user])
+  useEffect(() => { localStorage.setItem('gs_cart', JSON.stringify(cart)) }, [cart])
+  useEffect(() => { localStorage.setItem('gs_wishlist', JSON.stringify(wishlist)) }, [wishlist])
+  const [reviews, setReviews] = useState({
+    '1': [
+      { user: 'Ahmed R.', rating: 5, comment: 'Amazing quality! The fabric is very breathable.', date: '2 days ago' },
+      { user: 'Sana K.', rating: 4, comment: 'Great fit, but delivery took an extra day.', date: '1 week ago' },
+    ],
+    '2': [
+      { user: 'Zain B.', rating: 5, comment: 'Best cargo pants I have ever owned. Super durable.', date: '3 days ago' }
+    ]
+  })
+  const [shippingInfo, setShippingInfo] = useState({ name: '', email: '', address: '', phone: '', paymentMethod: 'COD' })
+  const [selectedProduct, setSelectedProduct] = useState(null)
+  const [selectedCategory, setSelectedCategory] = useState(null)
+  const [orderDetails, setOrderDetails] = useState(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatMessages, setChatMessages] = useState([])
+
+  // Polling for chat messages
+  useEffect(() => {
+    let interval;
+    if (chatOpen && user?.email) {
+      const fetchChat = () => {
+        fetch(`${API_URL}/chat/${user.email}`)
+          .then(r => r.json())
+          .then(setChatMessages)
+          .catch(() => {});
+      };
+      fetchChat();
+      interval = setInterval(fetchChat, 5000);
+    }
+    return () => clearInterval(interval);
+  }, [chatOpen, user?.email])
+
+  const handleSendMessage = async (msg) => {
+    if (!msg.trim() || !user?.email) return;
+    const newMsg = { user_email: user.email, message: msg, sender: 'customer' };
+    
+    // Optimistic update
+    setChatMessages(prev => [...prev, { ...newMsg, timestamp: new Date().toISOString() }]);
+
+    try {
+      await fetch(`${API_URL}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newMsg)
+      });
+    } catch (err) {
+      toast.show('Failed to send message', 'error');
+    }
+  }
+
+  const handleAddReview = (productId, review) => {
+    setReviews(prev => ({
+      ...prev,
+      [productId]: [review, ...(prev[productId] || [])]
+    }))
+  }
+
+  const filteredProducts = useMemo(() => {
+    let list = products || []
+    if (selectedCategory) {
+      list = list.filter(p => p.category === selectedCategory)
+    }
+    if (searchQuery) {
+      list = list.filter(p => 
+        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.category.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    }
+    if (priceFilter === 'Under Rs.3000') {
+      list = list.filter(p => p.price < 3000)
+    } else if (priceFilter === 'Sale') {
+      list = list.filter(p => p.discount)
+    } else if (priceFilter === 'New') {
+      list = list.slice(0, Math.ceil(list.length / 2))
+    }
+
+    // Sorting
+    if (sortOrder === 'low-to-high') {
+      list = [...list].sort((a, b) => a.price - b.price)
+    } else if (sortOrder === 'high-to-low') {
+      list = [...list].sort((a, b) => b.price - a.price)
+    } else if (sortOrder === 'newest') {
+      list = [...list].reverse() // Simple simulation of newest
+    }
+
+    return list
+  }, [selectedCategory, searchQuery, priceFilter, sortOrder, products])
+
+  const handleAddToCart = (product) => {
+    // Stock validation
+    if (product.stock !== undefined && product.stock <= 0) {
+      toast.show('This item is out of stock', 'error')
+      return
+    }
+    const existingIndex = cart.findIndex(item => item.id === product.id && item.selectedSize === product.selectedSize)
+    if (existingIndex > -1) {
+      const currentQty = cart[existingIndex].quantity
+      if (product.stock !== undefined && currentQty >= product.stock) {
+        toast.show(`Only ${product.stock} left in stock`, 'error')
+        return
+      }
+      const newCart = [...cart]
+      newCart[existingIndex].quantity += 1
+      setCart(newCart)
+    } else {
+      setCart([...cart, { ...product, quantity: 1 }])
+    }
+    toast.show(`${product.name} added to cart!`, 'success')
+    setScreen('cart')
+  }
+
+  const handleUpdateQuantity = (id, size, delta) => {
+    const newCart = cart.map(item => {
+      if (item.id === id && item.selectedSize === size) {
+        const newQty = Math.max(1, item.quantity + delta)
+        if (delta > 0 && item.stock !== undefined && newQty > item.stock) {
+          toast.show(`Only ${item.stock} available`, 'error')
+          return item
+        }
+        return { ...item, quantity: newQty }
+      }
+      return item
+    })
+    setCart(newCart)
+  }
+
+  const handleRemoveFromCart = (id, size) => {
+    setCart(cart.filter(item => !(item.id === id && item.selectedSize === size)))
+    toast.show('Item removed from cart', 'info')
+  }
+
+  const toggleWishlist = (product) => {
+    if (wishlist.find(p => p.id === product.id)) {
+      setWishlist(wishlist.filter(p => p.id !== product.id))
+      toast.show('Removed from wishlist', 'info')
+    } else {
+      setWishlist([...wishlist, product])
+      toast.show('Added to wishlist ❤️', 'success')
+    }
+  }
+
+  const handleCompleteOrder = async (details) => {
+    try {
+      const res = await fetch(`${API_URL}/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: { name: shippingInfo.name, email: shippingInfo.email, phone: shippingInfo.phone, address: shippingInfo.address },
+          items: cart,
+          total: details.total,
+          subtotal: details.subtotal,
+          shipping: details.shipping,
+          payment_method: details.payment_method || 'COD'
+        })
+      });
+      const data = await res.json();
+      setOrderDetails({ ...details, order_id: data.order_id })
+      toast.show('Order placed successfully! 🎉', 'success')
+      // Re-fetch products to update stock
+      fetch(`${API_URL}/products`).then(r => r.json()).then(data => {
+        const mapped = data.map(p => ({ ...p, oldPrice: p.old_price || Math.round(p.price * 1.2), gallery: p.image ? [p.image] : [] }));
+        setProducts(mapped);
+      }).catch(() => {});
+    } catch (err) {
+      setOrderDetails(details)
+      toast.show('Order placed (offline mode)', 'info')
+    }
+    setCart([])
+    setScreen('confirmed')
+  }
+
+  return (
+    <div className="mobile-container" style={{ background: '#fff', position: 'relative', overflow: 'hidden' }}>
+      <Toast toasts={toast.toasts} onDismiss={toast.dismiss} />
+      <div style={{ height: '100%', overflowY: 'auto' }}>
+        {screen === 'login' && <LoginScreen onLogin={(u) => { setUser(u); setScreen('home'); toast.show('Welcome back!', 'success') }} />}
+        
+        {screen === 'home' && (
+          <HomeView 
+            onProductSelect={(p) => { setSelectedProduct(p); setScreen('detail') }}
+            onCategorySelect={(c) => { setSelectedCategory(c); setScreen('category') }}
+            wishlist={wishlist}
+            onToggleWishlist={toggleWishlist}
+            searchQuery={searchQuery}
+            onSearch={setSearchQuery}
+            products={filteredProducts}
+            priceFilter={priceFilter}
+            setPriceFilter={setPriceFilter}
+          />
+        )}
+
+        {screen === 'category' && (
+          <CategoryView 
+            name={selectedCategory}
+            products={filteredProducts}
+            wishlist={wishlist}
+            onToggleWishlist={toggleWishlist}
+            onBack={() => { setSelectedCategory(null); setScreen('home'); setSearchQuery('') }}
+            onProductSelect={(p) => { setSelectedProduct(p); setScreen('detail') }}
+            searchQuery={searchQuery}
+            onSearch={setSearchQuery}
+            sortOrder={sortOrder}
+            setSortOrder={setSortOrder}
+            priceFilter={priceFilter}
+            setPriceFilter={setPriceFilter}
+          />
+        )}
+
+        {screen === 'detail' && selectedProduct && (
+          <ProductDetailView 
+            product={selectedProduct}
+            isWishlisted={wishlist.some(p => p.id === selectedProduct.id)}
+            onToggleWishlist={toggleWishlist}
+            onBack={() => setScreen('category')}
+            onAddToCart={handleAddToCart}
+            wishlist={wishlist}
+            onProductSelect={(p) => setSelectedProduct(p)}
+            productReviews={reviews[selectedProduct.id] || []}
+            onAddReview={(review) => handleAddReview(selectedProduct.id, review)}
+            products={products}
+          />
+        )}
+
+        {screen === 'wishlist' && (
+          <WishlistView 
+            wishlist={wishlist}
+            onProductSelect={(p) => { setSelectedProduct(p); setScreen('detail') }}
+            onRemove={(id) => setWishlist(wishlist.filter(p => p.id !== id))}
+          />
+        )}
+
+        {screen === 'cart' && (
+          <CartView 
+            cart={cart}
+            onUpdateQuantity={handleUpdateQuantity}
+            onRemove={handleRemoveFromCart}
+            onCheckout={() => setScreen('checkout')}
+          />
+        )}
+
+        {screen === 'checkout' && (
+          <CheckoutView 
+            cart={cart}
+            shippingInfo={shippingInfo}
+            setShippingInfo={setShippingInfo}
+            onContinue={handleCompleteOrder}
+          />
+        )}
+
+        {screen === 'confirmed' && (
+          <ConfirmedView 
+            orderDetails={orderDetails}
+            shippingInfo={shippingInfo}
+            onContinueShopping={() => setScreen('home')}
+            onTrackOrder={() => setScreen('profile')}
+          />
+        )}
+        {screen === 'profile' && (
+          <ProfileView 
+            user={user} 
+            onBack={() => setScreen('home')} 
+            onLogout={() => { setUser(null); localStorage.removeItem('gs_user'); setScreen('login') }}
+            onChatOpen={() => setChatOpen(true)}
+          />
+        )}
+
+        <ChatOverlay 
+          isOpen={chatOpen} 
+          onClose={() => setChatOpen(false)} 
+          user={user} 
+          messages={chatMessages}
+          onSendMessage={handleSendMessage}
+        />
+      </div>
+
+      {screen !== 'login' && (
+        <nav style={{ 
+          position: 'fixed', 
+          bottom: '20px', 
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: 'calc(100% - 40px)', 
+          maxWidth: '410px', 
+          height: '72px', 
+          background: 'rgba(255, 255, 255, 0.85)', 
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          borderRadius: '24px',
+          display: 'flex', 
+          justifyContent: 'space-around', 
+          alignItems: 'center', 
+          zIndex: 100,
+          boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
+          border: '1px solid rgba(255,255,255,0.3)'
+        }}>
+          <button 
+            onClick={() => setScreen('home')}
+            style={{ 
+              display: 'flex', 
+              flexDirection: 'column', 
+              alignItems: 'center', 
+              gap: '4px',
+              color: screen === 'home' ? 'var(--accent-primary)' : '#999'
+            }}
+          >
+            <Home size={24} color={screen === 'home' ? 'var(--accent-primary)' : '#999'} strokeWidth={screen === 'home' ? 2.5 : 2} />
+            <span style={{ fontSize: '10px', fontWeight: 700 }}>Home</span>
+          </button>
+          
+          <button 
+            onClick={() => setScreen('wishlist')} 
+            style={{ 
+              position: 'relative',
+              display: 'flex', 
+              flexDirection: 'column', 
+              alignItems: 'center', 
+              gap: '4px',
+              color: screen === 'wishlist' ? 'var(--danger)' : '#999'
+            }}
+          >
+            <Heart size={24} color={screen === 'wishlist' ? 'var(--danger)' : '#999'} fill={screen === 'wishlist' ? 'var(--danger)' : 'none'} strokeWidth={screen === 'wishlist' ? 2.5 : 2} />
+            <span style={{ fontSize: '10px', fontWeight: 700 }}>Wishlist</span>
+            {wishlist && wishlist.length > 0 && <span style={{ position: 'absolute', top: '-4px', right: '4px', background: 'var(--danger)', color: 'white', fontSize: '10px', width: '16px', height: '16px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, border: '2px solid white' }}>{wishlist.length}</span>}
+          </button>
+          
+          <button 
+            onClick={() => setScreen('cart')} 
+            style={{ 
+              position: 'relative',
+              display: 'flex', 
+              flexDirection: 'column', 
+              alignItems: 'center', 
+              gap: '4px',
+              color: screen === 'cart' ? 'var(--accent-primary)' : '#999'
+            }}
+          >
+            <ShoppingBag size={24} color={screen === 'cart' ? 'var(--accent-primary)' : '#999'} strokeWidth={screen === 'cart' ? 2.5 : 2} />
+            <span style={{ fontSize: '10px', fontWeight: 700 }}>Cart</span>
+            {cart && cart.length > 0 && <span style={{ position: 'absolute', top: '-4px', right: '4px', background: 'var(--accent-primary)', color: 'white', fontSize: '10px', width: '16px', height: '16px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, border: '2px solid white' }}>{cart.reduce((sum, item) => sum + (item.quantity || 0), 0)}</span>}
+          </button>
+          
+          <button 
+            onClick={() => setScreen('profile')}
+            style={{ 
+              display: 'flex', 
+              flexDirection: 'column', 
+              alignItems: 'center', 
+              gap: '4px',
+              color: screen === 'profile' ? 'var(--accent-primary)' : '#999'
+            }}
+          >
+            <User size={24} color={screen === 'profile' ? 'var(--accent-primary)' : '#999'} strokeWidth={screen === 'profile' ? 2.5 : 2} />
+            <span style={{ fontSize: '10px', fontWeight: 700 }}>Profile</span>
+          </button>
+          
+
+        </nav>
+      )}
+    </div>
+  )
+}

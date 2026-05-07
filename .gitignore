@@ -1,0 +1,9 @@
+node_modules/
+dist/
+server/getsmart.db
+server/getsmart.db-wal
+server/getsmart.db-shm
+.env
+.DS_Store
+*.log
+.gemini/
