@@ -82,6 +82,10 @@ db.exec(`
   );
 `);
 
+// ── Schema Migrations (Safety) ──
+try { db.exec("ALTER TABLE customers ADD COLUMN password_hash TEXT;"); } catch(e) {}
+try { db.exec("ALTER TABLE products ADD COLUMN video_url TEXT;"); } catch(e) {}
+
 // ── Seed Data ──
 const productCount = db.prepare('SELECT COUNT(*) as count FROM products').get();
 if (productCount.count === 0) {

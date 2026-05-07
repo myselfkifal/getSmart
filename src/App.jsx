@@ -3,10 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Home, Search, ShoppingBag, User, Star, Plus, X, Heart, 
   ChevronRight, Settings, CreditCard, Package, LogOut, Mail, Lock, CheckCircle, Upload,
-  AlertCircle, Truck, Clock, MapPin, MessageSquare, Send, Smartphone, Building2
+  AlertCircle, Truck, Clock, MapPin, MessageSquare, Send, Phone, PlayCircle
 } from 'lucide-react'
 
-const API_URL = 'http://localhost:3001/api'
+const API_URL = '/api'
 
 // ── Toast Notification System ──
 const Toast = ({ toasts, onDismiss }) => (
@@ -69,38 +69,44 @@ const ProductCard = ({ product, isWishlisted, onToggleWishlist, onClick }) => {
   const outOfStock = product.stock !== undefined && product.stock <= 0
   return (
   <motion.div 
-    whileHover={{ y: -8 }}
-    whileTap={{ scale: 0.96 }}
-    initial={{ opacity: 1 }}
-    animate={{ opacity: 1 }}
-    transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+    whileHover={{ y: -12, scale: 1.02 }}
+    whileTap={{ scale: 0.98 }}
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, scale: 0.9 }}
+    transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
     style={{
       background: 'var(--bg-surface)',
       borderRadius: 'var(--radius-md)',
       overflow: 'hidden',
       position: 'relative',
-      boxShadow: 'var(--card-shadow)',
+      boxShadow: '0 10px 30px rgba(0,0,0,0.05)',
       cursor: outOfStock ? 'default' : 'pointer',
       border: '1px solid rgba(0,0,0,0.03)',
       opacity: outOfStock ? 0.7 : 1
     }}
     onClick={() => !outOfStock && onClick()}
   >
-    <div style={{ 
-      position: 'absolute', 
-      top: '12px', 
-      left: '12px', 
-      zIndex: 1, 
-      background: outOfStock ? '#666' : 'var(--accent-gradient)', 
-      color: 'white', 
-      padding: '4px 10px', 
-      borderRadius: '8px', 
-      fontSize: '11px', 
-      fontWeight: 700,
-      boxShadow: outOfStock ? 'none' : '0 4px 10px rgba(0,122,255,0.3)'
-    }}>
+    <motion.div 
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
+      style={{ 
+        position: 'absolute', 
+        top: '12px', 
+        left: '12px', 
+        zIndex: 1, 
+        background: outOfStock ? '#666' : 'var(--accent-gradient)', 
+        color: 'white', 
+        padding: '4px 10px', 
+        borderRadius: '8px', 
+        fontSize: '11px', 
+        fontWeight: 700,
+        boxShadow: outOfStock ? 'none' : '0 4px 10px rgba(0,122,255,0.3)'
+      }}
+    >
       {outOfStock ? 'Out of Stock' : `${product.discount} OFF`}
-    </div>
+    </motion.div>
     <button 
       onClick={(e) => { e.stopPropagation(); onToggleWishlist(product); }}
       style={{ 
@@ -122,8 +128,14 @@ const ProductCard = ({ product, isWishlisted, onToggleWishlist, onClick }) => {
     >
       <Heart size={16} color={isWishlisted ? 'var(--danger)' : '#333'} fill={isWishlisted ? 'var(--danger)' : 'none'} />
     </button>
-    <div style={{ position: 'relative' }}>
-      <img src={product.image} alt={product.name} style={{ width: '100%', aspectRatio: '4/5', objectFit: 'cover', filter: outOfStock ? 'grayscale(60%)' : 'none' }} />
+    <div style={{ position: 'relative', overflow: 'hidden' }}>
+      <motion.img 
+        whileHover={{ scale: 1.1 }}
+        transition={{ duration: 0.6 }}
+        src={product.image} 
+        alt={product.name} 
+        style={{ width: '100%', aspectRatio: '4/5', objectFit: 'cover', filter: outOfStock ? 'grayscale(60%)' : 'none' }} 
+      />
       {outOfStock && <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ background: 'rgba(0,0,0,0.7)', color: 'white', padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 700 }}>Sold Out</span></div>}
       <div style={{ padding: '14px' }}>
         <h3 style={{ fontSize: '14px', marginBottom: '8px', color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.2 }}>{product.name}</h3>
@@ -139,9 +151,41 @@ const ProductCard = ({ product, isWishlisted, onToggleWishlist, onClick }) => {
 
 // --- Components ---
 
-const LoginScreen = ({ onLogin }) => {
+const LoginScreen = ({ onLogin, toast }) => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [mode, setMode] = useState('login') // 'login' or 'signup'
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async () => {
+    if (!email || !password || (mode === 'signup' && !name)) {
+      return toast.show('Please fill all required fields', 'error')
+    }
+    
+    setLoading(false)
+    try {
+      const endpoint = mode === 'login' ? '/auth/login' : '/auth/register'
+      const body = mode === 'login' ? { email, password } : { name, email, password, phone }
+      
+      const res = await fetch(`${API_URL}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      })
+      
+      const data = await res.json()
+      if (res.ok) {
+        toast.show(mode === 'login' ? 'Welcome back!' : 'Account created!', 'success')
+        onLogin(data) // Pass { user, token }
+      } else {
+        toast.show(data.error || 'Authentication failed', 'error')
+      }
+    } catch (err) {
+      toast.show('Network error', 'error')
+    }
+  }
 
   return (
     <motion.div 
@@ -158,15 +202,15 @@ const LoginScreen = ({ onLogin }) => {
       }}
     >
       <div style={{ 
-        width: '100px', 
-        height: '100px', 
+        width: '80px', 
+        height: '80px', 
         background: 'var(--accent-gradient)', 
-        borderRadius: '28px', 
-        margin: '0 auto 40px', 
+        borderRadius: '24px', 
+        margin: '0 auto 30px', 
         display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'center', 
-        fontSize: '32px', 
+        fontSize: '28px', 
         fontWeight: 800,
         color: 'white',
         boxShadow: '0 20px 40px rgba(0,122,255,0.2)',
@@ -175,26 +219,33 @@ const LoginScreen = ({ onLogin }) => {
         GS
       </div>
       
-      <h2 style={{ fontSize: '28px', marginBottom: '8px', color: 'var(--text-primary)' }}>Welcome Back</h2>
-      <p style={{ color: 'var(--text-secondary)', marginBottom: '40px', fontSize: '15px' }}>Sign in to continue shopping</p>
+      <h2 style={{ fontSize: '26px', marginBottom: '8px', color: 'var(--text-primary)' }}>
+        {mode === 'login' ? 'Welcome Back' : 'Create Account'}
+      </h2>
+      <p style={{ color: 'var(--text-secondary)', marginBottom: '32px', fontSize: '14px' }}>
+        {mode === 'login' ? 'Sign in to continue shopping' : 'Join the GetSmart community today'}
+      </p>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        {mode === 'signup' && (
+          <div style={{ position: 'relative' }}>
+            <input 
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Full Name" 
+              style={{ width: '100%', padding: '16px 20px 16px 50px', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.08)', background: 'white', fontSize: '15px' }} 
+            />
+            <User size={18} style={{ position: 'absolute', left: '18px', top: '16px', color: 'var(--accent-primary)' }} />
+          </div>
+        )}
         <div style={{ position: 'relative' }}>
           <input 
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email Address" 
-            style={{ 
-              width: '100%', 
-              padding: '18px 20px 18px 54px', 
-              borderRadius: 'var(--radius-md)', 
-              border: '1px solid rgba(0,0,0,0.08)', 
-              background: 'white',
-              fontSize: '15px',
-              boxShadow: '0 4px 10px rgba(0,0,0,0.02)'
-            }} 
+            style={{ width: '100%', padding: '16px 20px 16px 50px', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.08)', background: 'white', fontSize: '15px' }} 
           />
-          <Mail size={20} style={{ position: 'absolute', left: '20px', top: '18px', color: 'var(--accent-primary)' }} />
+          <Mail size={18} style={{ position: 'absolute', left: '18px', top: '16px', color: 'var(--accent-primary)' }} />
         </div>
         <div style={{ position: 'relative' }}>
           <input 
@@ -202,46 +253,37 @@ const LoginScreen = ({ onLogin }) => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Password" 
-            style={{ 
-              width: '100%', 
-              padding: '18px 20px 18px 54px', 
-              borderRadius: 'var(--radius-md)', 
-              border: '1px solid rgba(0,0,0,0.08)', 
-              background: 'white',
-              fontSize: '15px',
-              boxShadow: '0 4px 10px rgba(0,0,0,0.02)'
-            }} 
+            style={{ width: '100%', padding: '16px 20px 16px 50px', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.08)', background: 'white', fontSize: '15px' }} 
           />
-          <Lock size={20} style={{ position: 'absolute', left: '20px', top: '18px', color: 'var(--accent-primary)' }} />
+          <Lock size={18} style={{ position: 'absolute', left: '18px', top: '16px', color: 'var(--accent-primary)' }} />
         </div>
+        
+        {mode === 'signup' && (
+          <div style={{ position: 'relative' }}>
+            <input 
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Phone Number (Optional)" 
+              style={{ width: '100%', padding: '16px 20px 16px 50px', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.08)', background: 'white', fontSize: '15px' }} 
+            />
+            <Phone size={18} style={{ position: 'absolute', left: '18px', top: '16px', color: 'var(--accent-primary)' }} />
+          </div>
+        )}
         
         <button 
           className="btn-primary"
-          onClick={() => (email && password) ? onLogin({ email }) : alert('Please enter credentials')} 
-          style={{ width: '100%', marginTop: '10px', fontSize: '16px' }}
+          onClick={handleSubmit}
+          disabled={loading}
+          style={{ width: '100%', marginTop: '10px', fontSize: '16px', height: '54px' }}
         >
-          Sign In
+          {loading ? 'Processing...' : (mode === 'login' ? 'Sign In' : 'Register Now')}
         </button>
         
-        <a href="#" style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '10px', textDecoration: 'none' }}>Forgot Password?</a>
-        
-        <div style={{ display: 'flex', alignItems: 'center', gap: '15px', margin: '20px 0' }}>
-          <div style={{ flex: 1, height: '1px', background: 'rgba(0,0,0,0.05)' }} />
-          <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 500 }}>OR</span>
-          <div style={{ flex: 1, height: '1px', background: 'rgba(0,0,0,0.05)' }} />
-        </div>
-        
-        <button style={{ 
-          background: 'white', 
-          padding: '16px', 
-          borderRadius: 'var(--radius-md)', 
-          fontSize: '15px', 
-          fontWeight: 600,
-          border: '1px solid rgba(0,0,0,0.08)',
-          color: 'var(--text-primary)',
-          boxShadow: '0 4px 10px rgba(0,0,0,0.02)'
-        }}>
-          Create New Account
+        <button 
+          onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
+          style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '10px', background: 'none', border: 'none', cursor: 'pointer' }}
+        >
+          {mode === 'login' ? "Don't have an account? Sign Up" : 'Already have an account? Login'}
         </button>
       </div>
     </motion.div>
@@ -278,7 +320,16 @@ const CountdownTimer = () => {
 }
 
 const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], priceFilter, setPriceFilter }) => (
-  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '0 0 160px 0' }}>
+  <motion.div 
+    initial={{ opacity: 0, x: 20 }} 
+    animate={{ opacity: 1, x: 0 }} 
+    exit={{ opacity: 0, x: -20 }}
+    transition={{ duration: 0.5, ease: 'circOut' }}
+    style={{ padding: '0 0 160px 0' }}
+  >
+    <div style={{ background: 'var(--accent-primary)', color: 'white', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 700, letterSpacing: '0.5px' }}>
+      🎉 FREE SHIPPING ON ALL ORDERS OVER RS. 5,000
+    </div>
     <header style={{ 
       padding: '24px', 
       display: 'flex', 
@@ -450,12 +501,56 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
           />
         )) : <p>Loading products...</p>}
       </div>
+
+      {/* Newsletter Section */}
+      <div style={{ 
+        background: 'var(--bg-secondary)', 
+        borderRadius: '32px', 
+        padding: '32px 24px', 
+        marginTop: '40px',
+        marginBottom: '40px',
+        textAlign: 'center',
+        border: '1px solid rgba(0,0,0,0.03)'
+      }}>
+        <div style={{ width: '50px', height: '50px', background: 'rgba(0,122,255,0.1)', borderRadius: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+          <Mail size={24} color="var(--accent-primary)" />
+        </div>
+        <h3 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '8px' }}>Join the GetSmart Club</h3>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '24px', lineHeight: '1.5' }}>Subscribe to get special offers, free giveaways, and once-in-a-lifetime deals.</p>
+        <div style={{ position: 'relative' }}>
+          <input 
+            type="email" 
+            placeholder="Enter your email" 
+            style={{ width: '100%', padding: '16px 20px', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.08)', background: 'white', fontSize: '14px' }}
+          />
+          <button style={{ position: 'absolute', right: '6px', top: '6px', bottom: '6px', background: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: '12px', padding: '0 16px', fontWeight: 700, fontSize: '13px' }}>
+            Join
+          </button>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <footer style={{ borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '40px', paddingBottom: '40px', textAlign: 'center' }}>
+        <div style={{ fontSize: '20px', fontWeight: 900, marginBottom: '16px', background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>GetSmart</div>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', marginBottom: '24px' }}>
+          {['Instagram', 'Facebook', 'Twitter'].map(social => (
+            <span key={social} style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', cursor: 'pointer' }}>{social}</span>
+          ))}
+        </div>
+        <p style={{ color: 'var(--text-muted)', fontSize: '12px' }}>© 2026 GetSmart Store. Built with ❤️ in Pakistan.</p>
+      </footer>
     </div>
   </motion.div>
 )
 
 const CategoryView = ({ name, products = [], onProductSelect, onBack, wishlist = [], onToggleWishlist, searchQuery = '', onSearch, sortOrder, setSortOrder, priceFilter, setPriceFilter }) => (
-  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ paddingBottom: '160px' }}>
+  <motion.div 
+    initial={{ opacity: 0, x: 20 }} 
+    animate={{ opacity: 1, x: 0 }} 
+    exit={{ opacity: 0, x: -20 }}
+    transition={{ duration: 0.5, ease: 'circOut' }}
+    style={{ paddingBottom: '160px' }}
+  >
     <header style={{ 
       padding: '20px 24px', 
       display: 'flex', 
@@ -777,6 +872,39 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
           Add to Cart
         </button>
 
+        {/* Product Walkthrough Video */}
+        {product.video_url && (
+          <div style={{ marginBottom: '40px' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <PlayCircle size={20} color="var(--accent-primary)" /> Product Walkthrough
+            </h3>
+            <div style={{ 
+              width: '100%', 
+              borderRadius: '24px', 
+              overflow: 'hidden', 
+              aspectRatio: '16/9', 
+              background: '#000',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
+            }}>
+              {product.video_url.includes('youtube.com') || product.video_url.includes('youtu.be') ? (
+                <iframe 
+                  width="100%" 
+                  height="100%" 
+                  src={product.video_url.replace('watch?v=', 'embed/')} 
+                  frameBorder="0" 
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                  allowFullScreen
+                ></iframe>
+              ) : (
+                <video width="100%" height="100%" controls style={{ objectFit: 'cover' }}>
+                  <source src={product.video_url} type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Reviews Section */}
         <div style={{ marginBottom: '40px' }}>
           <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px' }}>Customer Reviews</h3>
@@ -861,7 +989,13 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
 }
 
 const WishlistView = ({ wishlist, onProductSelect, onRemove }) => (
-  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '0 0 160px 0' }}>
+  <motion.div 
+    initial={{ opacity: 0, x: 20 }} 
+    animate={{ opacity: 1, x: 0 }} 
+    exit={{ opacity: 0, x: -20 }}
+    transition={{ duration: 0.5, ease: 'circOut' }}
+    style={{ padding: '0 0 160px 0' }}
+  >
     <header style={{ 
       padding: '24px', 
       display: 'flex', 
@@ -1058,7 +1192,13 @@ const CheckoutView = ({ cart, shippingInfo, setShippingInfo, onContinue }) => {
   const total = subtotal + shipping
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '0 0 160px 0' }}>
+    <motion.div 
+      initial={{ opacity: 0, x: 20 }} 
+      animate={{ opacity: 1, x: 0 }} 
+      exit={{ opacity: 0, x: -20 }}
+      transition={{ duration: 0.5, ease: 'circOut' }}
+      style={{ padding: '0 0 160px 0' }}
+    >
       <header style={{ 
         padding: '24px', 
         display: 'flex', 
@@ -1116,8 +1256,8 @@ const CheckoutView = ({ cart, shippingInfo, setShippingInfo, onContinue }) => {
             <h4 style={{ fontSize: '15px', fontWeight: 600 }}>Payment Method</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {[
-                { id: 'Easypaisa', icon: Smartphone, label: 'Easypaisa / JazzCash' },
-                { id: 'Bank Transfer', icon: Building2, label: 'Direct Bank Transfer' },
+                { id: 'Easypaisa', icon: Phone, label: 'Easypaisa / JazzCash' },
+                { id: 'Bank Transfer', icon: Home, label: 'Direct Bank Transfer' },
                 { id: 'COD', icon: Package, label: 'Cash on Delivery (COD)' }
               ].map(method => (
                 <button 
@@ -1201,7 +1341,13 @@ const CheckoutView = ({ cart, shippingInfo, setShippingInfo, onContinue }) => {
 }
 
 const ConfirmedView = ({ orderDetails, shippingInfo, onContinueShopping, onTrackOrder }) => (
-  <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} style={{ padding: '40px 24px', textAlign: 'center' }}>
+  <motion.div 
+    initial={{ opacity: 0, scale: 0.9, y: 20 }} 
+    animate={{ opacity: 1, scale: 1, y: 0 }} 
+    exit={{ opacity: 0, scale: 0.9 }}
+    transition={{ duration: 0.5, type: 'spring', damping: 20 }}
+    style={{ padding: '40px 24px', textAlign: 'center' }}
+  >
     <div style={{ 
       width: '100px', 
       height: '100px', 
@@ -1319,15 +1465,39 @@ const ChatOverlay = ({ isOpen, onClose, user, messages, onSendMessage }) => {
   )
 }
 
-const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen }) => {
+const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, token }) => {
   const [orders, setOrders] = useState([])
   const [expandedOrder, setExpandedOrder] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [sendingEmail, setSendingEmail] = useState(false)
+
+  const handleEmailSupport = async () => {
+    setSendingEmail(true)
+    try {
+      await fetch(`${API_URL}/support/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: user?.email?.split('@')[0] || 'Customer',
+          email: user?.email || 'guest@getsmart.com',
+          subject: 'Support Inquiry from App',
+          message: 'Customer requested support via the Profile view.'
+        })
+      })
+      toast.show('Support request sent! We will email you back.', 'success')
+    } catch (err) {
+      toast.show('Failed to send request', 'error')
+    } finally {
+      setSendingEmail(false)
+    }
+  }
 
   useEffect(() => {
     if (!user?.email) return;
     const fetchOrders = () => {
-      fetch(`${API_URL}/orders?email=${user.email}`)
+      fetch(`${API_URL}/orders?email=${user.email}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
         .then(r => r.json())
         .then(data => {
           setOrders(data)
@@ -1499,19 +1669,24 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen }) => {
             Need help with your order or have a question? Our team is available 24/7.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <button style={{ 
-              width: '100%', 
-              padding: '14px', 
-              background: '#fcfcfc', 
-              borderRadius: '14px', 
-              border: '1px solid rgba(0,0,0,0.05)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              fontSize: '14px',
-              fontWeight: 600
-            }}>
-              <Mail size={18} color="var(--accent-primary)" /> Email Support
+            <button 
+              onClick={handleEmailSupport}
+              disabled={sendingEmail}
+              style={{ 
+                width: '100%', 
+                padding: '14px', 
+                background: '#fcfcfc', 
+                borderRadius: '14px', 
+                border: '1px solid rgba(0,0,0,0.05)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                fontSize: '14px',
+                fontWeight: 600,
+                opacity: sendingEmail ? 0.6 : 1
+              }}
+            >
+              <Mail size={18} color="var(--accent-primary)" /> {sendingEmail ? 'Sending...' : 'Email Support'}
             </button>
             <button 
               onClick={onChatOpen}
@@ -1528,7 +1703,7 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen }) => {
                 fontWeight: 600
               }}
             >
-              <CheckCircle size={18} color="var(--success)" /> Live Chat
+              <MessageSquare size={18} color="var(--accent-primary)" /> Live Chat
             </button>
           </div>
         </div>
@@ -1786,23 +1961,43 @@ const AdminView = ({ products, onAddProduct, onBack }) => {
 }
 
 export default function App() {
-  const [products, setProducts] = useState(PRODUCTS_DATA)
-  const [user, setUser] = useState(() => { const saved = localStorage.getItem('gs_user'); return saved ? JSON.parse(saved) : null })
-  const [screen, setScreen] = useState(() => { const savedUser = localStorage.getItem('gs_user'); return savedUser ? 'home' : 'login' }) 
-  const [cart, setCart] = useState(() => { const saved = localStorage.getItem('gs_cart'); return saved ? JSON.parse(saved) : [] })
-  const [wishlist, setWishlist] = useState(() => { const saved = localStorage.getItem('gs_wishlist'); return saved ? JSON.parse(saved) : [] })
+  const [token, setToken] = useState(localStorage.getItem('gs_token'))
+  const [screen, setScreen] = useState(token ? 'home' : 'login')
+  const [user, setUser] = useState(null)
+  const [cart, setCart] = useState([])
+  const [wishlist, setWishlist] = useState([])
+  const [products, setProducts] = useState([])
   const [priceFilter, setPriceFilter] = useState(null)
-  const [sortOrder, setSortOrder] = useState('default')
-  const toast = useToast()
+  const [sortOrder, setSortOrder] = useState('newest')
+  const { toasts, show: showToast, dismiss: dismissToast } = useToast()
 
-  // Fetch products from real API
+  const toast = { toasts, show: showToast, dismiss: dismissToast }
+
+  // Auto-login & initial data
   useEffect(() => {
+    const savedToken = localStorage.getItem('gs_token')
+    if (savedToken) {
+      fetch(`${API_URL}/auth/me`, {
+        headers: { 'Authorization': `Bearer ${savedToken}` }
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (!data.error) {
+          setUser(data)
+          setToken(savedToken)
+        } else {
+          localStorage.removeItem('gs_token')
+        }
+      })
+      .catch(() => {})
+    }
+
     fetch(`${API_URL}/products`)
       .then(r => r.json())
       .then(data => {
         const mapped = data.map(p => ({
           ...p,
-          oldPrice: p.old_price || p.oldPrice || Math.round(p.price * 1.2),
+          oldPrice: p.old_price || Math.round(p.price * 1.2),
           gallery: p.image ? [p.image] : []
         }));
         setProducts(mapped);
@@ -1810,7 +2005,7 @@ export default function App() {
       .catch(() => console.log('API not available, using local data'));
   }, [])
 
-  useEffect(() => { localStorage.setItem('gs_user', JSON.stringify(user)) }, [user])
+  useEffect(() => { localStorage.setItem('gs_token', token || '') }, [token])
   useEffect(() => { localStorage.setItem('gs_cart', JSON.stringify(cart)) }, [cart])
   useEffect(() => { localStorage.setItem('gs_wishlist', JSON.stringify(wishlist)) }, [wishlist])
   const [reviews, setReviews] = useState({
@@ -1959,9 +2154,12 @@ export default function App() {
     try {
       const res = await fetch(`${API_URL}/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({
-          customer: { name: shippingInfo.name, email: shippingInfo.email, phone: shippingInfo.phone, address: shippingInfo.address },
+          customer: user ? { ...user, ...shippingInfo } : { name: shippingInfo.name, email: shippingInfo.email, phone: shippingInfo.phone, address: shippingInfo.address },
           items: cart,
           total: details.total,
           subtotal: details.subtotal,
@@ -1989,7 +2187,8 @@ export default function App() {
     <div className="mobile-container" style={{ background: '#fff', position: 'relative', overflow: 'hidden' }}>
       <Toast toasts={toast.toasts} onDismiss={toast.dismiss} />
       <div style={{ height: '100%', overflowY: 'auto' }}>
-        {screen === 'login' && <LoginScreen onLogin={(u) => { setUser(u); setScreen('home'); toast.show('Welcome back!', 'success') }} />}
+        <AnimatePresence mode="wait">
+        {screen === 'login' && <LoginScreen toast={toast} onLogin={(data) => { setUser(data.user); setToken(data.token); setScreen('home'); }} />}
         
         {screen === 'home' && (
           <HomeView 
@@ -2074,11 +2273,15 @@ export default function App() {
         {screen === 'profile' && (
           <ProfileView 
             user={user} 
+            toast={toast}
+            token={token}
             onBack={() => setScreen('home')} 
-            onLogout={() => { setUser(null); localStorage.removeItem('gs_user'); setScreen('login') }}
+            onLogout={() => { setUser(null); setToken(null); localStorage.removeItem('gs_token'); setScreen('login') }}
             onChatOpen={() => setChatOpen(true)}
           />
         )}
+
+        </AnimatePresence>
 
         <ChatOverlay 
           isOpen={chatOpen} 
@@ -2109,21 +2312,26 @@ export default function App() {
           boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
           border: '1px solid rgba(255,255,255,0.3)'
         }}>
-          <button 
+          <motion.button 
+            whileTap={{ scale: 0.8 }}
             onClick={() => setScreen('home')}
             style={{ 
               display: 'flex', 
               flexDirection: 'column', 
               alignItems: 'center', 
               gap: '4px',
-              color: screen === 'home' ? 'var(--accent-primary)' : '#999'
+              color: screen === 'home' ? 'var(--accent-primary)' : '#999',
+              background: 'none',
+              border: 'none',
+              padding: '0'
             }}
           >
             <Home size={24} color={screen === 'home' ? 'var(--accent-primary)' : '#999'} strokeWidth={screen === 'home' ? 2.5 : 2} />
             <span style={{ fontSize: '10px', fontWeight: 700 }}>Home</span>
-          </button>
+          </motion.button>
           
-          <button 
+          <motion.button 
+            whileTap={{ scale: 0.8 }}
             onClick={() => setScreen('wishlist')} 
             style={{ 
               position: 'relative',
@@ -2131,15 +2339,19 @@ export default function App() {
               flexDirection: 'column', 
               alignItems: 'center', 
               gap: '4px',
-              color: screen === 'wishlist' ? 'var(--danger)' : '#999'
+              color: screen === 'wishlist' ? 'var(--danger)' : '#999',
+              background: 'none',
+              border: 'none',
+              padding: '0'
             }}
           >
             <Heart size={24} color={screen === 'wishlist' ? 'var(--danger)' : '#999'} fill={screen === 'wishlist' ? 'var(--danger)' : 'none'} strokeWidth={screen === 'wishlist' ? 2.5 : 2} />
             <span style={{ fontSize: '10px', fontWeight: 700 }}>Wishlist</span>
             {wishlist && wishlist.length > 0 && <span style={{ position: 'absolute', top: '-4px', right: '4px', background: 'var(--danger)', color: 'white', fontSize: '10px', width: '16px', height: '16px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, border: '2px solid white' }}>{wishlist.length}</span>}
-          </button>
+          </motion.button>
           
-          <button 
+          <motion.button 
+            whileTap={{ scale: 0.8 }}
             onClick={() => setScreen('cart')} 
             style={{ 
               position: 'relative',
@@ -2147,27 +2359,34 @@ export default function App() {
               flexDirection: 'column', 
               alignItems: 'center', 
               gap: '4px',
-              color: screen === 'cart' ? 'var(--accent-primary)' : '#999'
+              color: screen === 'cart' ? 'var(--accent-primary)' : '#999',
+              background: 'none',
+              border: 'none',
+              padding: '0'
             }}
           >
             <ShoppingBag size={24} color={screen === 'cart' ? 'var(--accent-primary)' : '#999'} strokeWidth={screen === 'cart' ? 2.5 : 2} />
             <span style={{ fontSize: '10px', fontWeight: 700 }}>Cart</span>
             {cart && cart.length > 0 && <span style={{ position: 'absolute', top: '-4px', right: '4px', background: 'var(--accent-primary)', color: 'white', fontSize: '10px', width: '16px', height: '16px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, border: '2px solid white' }}>{cart.reduce((sum, item) => sum + (item.quantity || 0), 0)}</span>}
-          </button>
+          </motion.button>
           
-          <button 
+          <motion.button 
+            whileTap={{ scale: 0.8 }}
             onClick={() => setScreen('profile')}
             style={{ 
               display: 'flex', 
               flexDirection: 'column', 
               alignItems: 'center', 
               gap: '4px',
-              color: screen === 'profile' ? 'var(--accent-primary)' : '#999'
+              color: screen === 'profile' ? 'var(--accent-primary)' : '#999',
+              background: 'none',
+              border: 'none',
+              padding: '0'
             }}
           >
             <User size={24} color={screen === 'profile' ? 'var(--accent-primary)' : '#999'} strokeWidth={screen === 'profile' ? 2.5 : 2} />
             <span style={{ fontSize: '10px', fontWeight: 700 }}>Profile</span>
-          </button>
+          </motion.button>
           
 
         </nav>

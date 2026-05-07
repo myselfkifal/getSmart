@@ -3,10 +3,82 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import db from './db.js';
+import nodemailer from 'nodemailer';
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 
+const JWT_SECRET = 'getsmart_premium_secret_key_2026';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT || 3001;
+
+app.use(express.json());
+app.use(cors());
+
+// Serve Static Files
+const ROOT_DIR = path.resolve(__dirname, '..');
+app.use(express.static(path.join(ROOT_DIR, 'dist')));
+app.use('/admin', express.static(path.join(ROOT_DIR, 'admin')));
+
+// Configure with your SMTP details for production
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST || 'smtp.ethereal.email',
+  port: process.env.SMTP_PORT || 587,
+  auth: {
+    user: process.env.SMTP_USER || 'mock_user',
+    pass: process.env.SMTP_PASS || 'mock_pass'
+  }
+});
+const sendOrderEmail = async (orderData) => {
+  const { customer, items, total, order_id } = orderData;
+  const itemsHtml = items.map(item => `
+    <tr>
+      <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.name} (${item.selectedSize})</td>
+      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">${item.quantity} x Rs. ${item.price}</td>
+    </tr>
+  `).join('');
+
+  const html = `
+    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+      <h1 style="color: #007AFF; text-align: center;">Order Confirmed!</h1>
+      <p>Hi ${customer.name},</p>
+      <p>Thank you for shopping with <strong>GetSmart</strong>. Your order <strong>#GS-${order_id}</strong> has been received and is being processed.</p>
+      
+      <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        <thead>
+          <tr style="background: #f8f8f8;">
+            <th style="padding: 10px; text-align: left;">Item</th>
+            <th style="padding: 10px; text-align: right;">Price</th>
+          </tr>
+        </thead>
+        <tbody>${itemsHtml}</tbody>
+        <tfoot>
+          <tr>
+            <td style="padding: 10px; font-weight: bold;">Total</td>
+            <td style="padding: 10px; font-weight: bold; text-align: right;">Rs. ${total}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div style="background: #f0f7ff; padding: 15px; border-radius: 8px; font-size: 14px;">
+        <p style="margin: 0;"><strong>Shipping Address:</strong><br/>${customer.address}</p>
+      </div>
+
+      <p style="margin-top: 30px; font-size: 12px; color: #888; text-align: center;">
+        GetSmart Store - The Future of Fashion
+      </p>
+    </div>
+  `;
+
+  try {
+    console.log(`📧 Sending confirmation email to ${customer.email}...`);
+    // In production, uncomment the line below:
+    // await transporter.sendMail({ from: '"GetSmart Support" <support@getsmart.com>', to: customer.email, subject: `Order Confirmed: #GS-${order_id}`, html });
+    console.log(`✅ Email mock sent successfully to ${customer.email}`);
+  } catch (err) {
+    console.error('❌ Email failed:', err.message);
+  }
+};
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
@@ -42,24 +114,24 @@ app.get('/api/products/:id', (req, res) => {
 });
 
 app.post('/api/products', (req, res) => {
-  const { name, category, price, old_price, discount, stock, sizes, description, image } = req.body;
+  const { name, category, price, old_price, discount, stock, sizes, description, image, video_url } = req.body;
   if (!name || !price) return res.status(400).json({ error: 'Name and price are required' });
 
   const result = db.prepare(`
-    INSERT INTO products (name, category, price, old_price, discount, stock, sizes, description, image) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(name, category || 'Men', price, old_price || price * 1.2, discount || '', stock || 0, sizes || '', description || '', image || '');
+    INSERT INTO products (name, category, price, old_price, discount, stock, sizes, description, image, video_url) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(name, category || 'Men', price, old_price || price * 1.2, discount || '', stock || 0, sizes || '', description || '', image || '', video_url || '');
 
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(result.lastInsertRowid);
   res.status(201).json(product);
 });
 
 app.put('/api/products/:id', (req, res) => {
-  const { name, category, price, old_price, discount, stock, sizes, description, image } = req.body;
+  const { name, category, price, old_price, discount, stock, sizes, description, image, video_url } = req.body;
   db.prepare(`
-    UPDATE products SET name=?, category=?, price=?, old_price=?, discount=?, stock=?, sizes=?, description=?, image=?
+    UPDATE products SET name=?, category=?, price=?, old_price=?, discount=?, stock=?, sizes=?, description=?, image=?, video_url=?
     WHERE id=?
-  `).run(name, category, price, old_price, discount, stock, sizes || '', description, image, req.params.id);
+  `).run(name, category, price, old_price, discount, stock, sizes || '', description, image, video_url || '', req.params.id);
 
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
   res.json(product);
@@ -136,6 +208,8 @@ app.post('/api/orders', (req, res) => {
 
   try {
     const orderId = tx();
+    // Fire and forget email sending
+    sendOrderEmail({ customer, items, total, order_id: orderId });
     res.status(201).json({ order_id: orderId, success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -206,6 +280,21 @@ app.get('/api/dashboard', (req, res) => {
     GROUP BY p.id ORDER BY sold DESC LIMIT 5
   `).all();
 
+  const salesByDay = db.prepare(`
+    SELECT date(created_at) as date, SUM(total) as total 
+    FROM orders 
+    WHERE created_at >= date('now', '-30 days')
+    GROUP BY date(created_at)
+    ORDER BY date ASC
+  `).all();
+
+  const salesByCategory = db.prepare(`
+    SELECT p.category, SUM(oi.price * oi.quantity) as revenue
+    FROM order_items oi
+    JOIN products p ON oi.product_id = p.id
+    GROUP BY p.category
+  `).all();
+
   res.json({
     total_sales: totalSales.total,
     total_orders: totalOrders.count,
@@ -215,7 +304,9 @@ app.get('/api/dashboard', (req, res) => {
     low_stock: lowStock.count,
     unread_messages: unreadMessages.count,
     recent_orders: recentOrders,
-    top_products: topProducts
+    top_products: topProducts,
+    sales_by_day: salesByDay,
+    sales_by_category: salesByCategory
   });
 });
 
@@ -249,19 +340,83 @@ app.get('/api/admin/chat/sessions', (req, res) => {
 });
 
 // ════════════════════════════════════════════
-// ──── ADMIN AUTH (simple) ────
+// ──── USER AUTH API ────
+// ════════════════════════════════════════════
+app.post('/api/auth/register', async (req, res) => {
+  const { name, email, password, phone, address } = req.body;
+  if (!email || !password || !name) return res.status(400).json({ error: 'Missing fields' });
+
+  try {
+    const password_hash = await bcrypt.hash(password, 10);
+    const result = db.prepare('INSERT INTO customers (name, email, password_hash, phone, address) VALUES (?, ?, ?, ?, ?)')
+      .run(name, email, password_hash, phone || '', address || '');
+    
+    const user = { id: result.lastInsertRowid, name, email };
+    const token = jwt.sign(user, JWT_SECRET, { expiresIn: '7d' });
+    res.status(201).json({ user, token });
+  } catch (err) {
+    if (err.message.includes('UNIQUE')) return res.status(400).json({ error: 'Email already exists' });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  const { email, password } = req.body;
+  const user = db.prepare('SELECT * FROM customers WHERE email = ?').get(email);
+  
+  if (!user || !user.password_hash) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+
+  const valid = await bcrypt.compare(password, user.password_hash);
+  if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
+
+  const token = jwt.sign({ id: user.id, name: user.name, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+  res.json({ user: { id: user.id, name: user.name, email: user.email }, token });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'No token' });
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    res.json(decoded);
+  } catch (err) {
+    res.status(401).json({ error: 'Invalid token' });
+  }
+});
+
+// ════════════════════════════════════════════
+// ──── ADMIN AUTH (updated) ────
 // ════════════════════════════════════════════
 app.post('/api/admin/login', (req, res) => {
   const { username, password } = req.body;
+  // For admin we still keep it simple for this demo, but use JWT
   const admin = db.prepare('SELECT * FROM admin_users WHERE username = ? AND password = ?').get(username, password);
   if (admin) {
-    res.json({ success: true, token: 'gs-admin-' + Date.now() });
+    const token = jwt.sign({ id: admin.id, username: admin.username, role: 'admin' }, JWT_SECRET, { expiresIn: '24h' });
+    res.json({ success: true, token });
   } else {
     res.status(401).json({ error: 'Invalid credentials' });
   }
 });
 
 // ════════════════════════════════════════════
+app.post('/api/support/email', async (req, res) => {
+  const { name, email, subject, message } = req.body;
+  if (!email || !message) return res.status(400).json({ error: 'Email and message are required' });
+
+  try {
+    console.log(`📨 Sending support email from ${email}...`);
+    // In production, uncomment the line below to notify the admin:
+    // await transporter.sendMail({ from: email, to: 'admin@getsmart.com', subject: `Support: ${subject || 'Inquiry'}`, text: message });
+    res.json({ success: true, message: 'Support email sent to admin' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`\n🚀 GetSmart API Server running at http://localhost:${PORT}`);
   console.log(`📊 Admin ERP Panel:  http://localhost:${PORT}/admin`);

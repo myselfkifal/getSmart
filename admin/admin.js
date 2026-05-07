@@ -1,4 +1,4 @@
-const API = 'http://localhost:3001/api';
+const API = '/api';
 let currentPage = 'dashboard';
 
 // ═══════════════════════════════════════════
@@ -109,6 +109,21 @@ async function renderDashboard() {
       </div>
     </div>
 
+    <div class="two-col" style="margin-bottom: 24px;">
+      <div class="card">
+        <div class="card-header"><h3>Revenue Trend (Last 30 Days)</h3></div>
+        <div class="card-body" style="padding: 16px;">
+          <canvas id="salesChart" height="150"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Sales by Category</h3></div>
+        <div class="card-body" style="padding: 16px;">
+          <canvas id="categoryChart" height="150"></canvas>
+        </div>
+      </div>
+    </div>
+
     <div class="two-col">
       <div class="card">
         <div class="card-header"><h3>Recent Orders</h3></div>
@@ -145,6 +160,50 @@ async function renderDashboard() {
       </div>
     </div>
   `;
+
+  renderCharts(data);
+}
+
+function renderCharts(data) {
+  const ctxSales = document.getElementById('salesChart').getContext('2d');
+  new Chart(ctxSales, {
+    type: 'line',
+    data: {
+      labels: data.sales_by_day.map(d => d.date),
+      datasets: [{
+        label: 'Daily Revenue',
+        data: data.sales_by_day.map(d => d.total),
+        borderColor: '#007AFF',
+        backgroundColor: 'rgba(0,122,255,0.1)',
+        fill: true,
+        tension: 0.4,
+        borderWidth: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.03)' } }, x: { grid: { display: false } } }
+    }
+  });
+
+  const ctxCat = document.getElementById('categoryChart').getContext('2d');
+  new Chart(ctxCat, {
+    type: 'doughnut',
+    data: {
+      labels: data.sales_by_category.map(c => c.category),
+      datasets: [{
+        data: data.sales_by_category.map(c => c.revenue),
+        backgroundColor: ['#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom' } },
+      cutout: '70%'
+    }
+  });
 }
 
 // ═══════════════════════════════════════════
@@ -229,6 +288,7 @@ function showProductModal(product = null) {
           <small style="color:var(--text-muted);font-size:11px;margin-top:4px;display:block;">Separate sizes with commas</small>
         </div>
         <div class="form-group"><label>Description</label><textarea id="p-desc">${isEdit && product.description ? product.description : ''}</textarea></div>
+        <div class="form-group"><label>Product Video URL (YouTube/MP4)</label><input type="text" id="p-video" value="${isEdit && product.video_url ? product.video_url : ''}" placeholder="https://youtube.com/embed/..."></div>
 
         <div class="modal-actions">
           <button type="button" class="btn-ghost" id="cancel-modal">Cancel</button>
@@ -306,7 +366,8 @@ function showProductModal(product = null) {
       stock: Number(document.getElementById('p-stock').value),
       sizes: document.getElementById('p-sizes').value,
       description: document.getElementById('p-desc').value,
-      image: imageData || ''
+      image: imageData || '',
+      video_url: document.getElementById('p-video').value
     };
 
     if (isEdit) {
@@ -352,12 +413,18 @@ async function renderOrders() {
 
   content.innerHTML = `
     <div class="card">
-      <div class="card-header"><h3>All Orders (${orders.length})</h3></div>
-      <table>
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <h3>All Orders (${orders.length})</h3>
+          <input type="text" id="order-search" placeholder="Search orders..." style="padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-input);color:var(--text-primary);font-size:13px;width:250px;">
+        </div>
+        <button class="btn-outline-sm" id="export-orders-btn">Export to CSV</button>
+      </div>
+      <table id="orders-table">
         <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>
           ${orders.map(o => `
-            <tr style="cursor:pointer" onclick="showOrderDetail(${o.id})">
+            <tr style="cursor:pointer" data-id="${o.id}" data-search="${String(o.id).toLowerCase()} ${o.customer_name?.toLowerCase()} ${o.customer_email?.toLowerCase()}" onclick="showOrderDetail(${o.id})">
               <td><strong>#GS-${String(o.id).padStart(3, '0')}</strong></td>
               <td>${o.customer_name || 'Guest'}<br><small style="color:var(--text-muted)">${o.customer_email || ''}</small></td>
               <td>${o.items.length} item(s)</td>
@@ -376,6 +443,41 @@ async function renderOrders() {
       </table>
     </div>
   `;
+
+  document.getElementById('export-orders-btn').addEventListener('click', () => exportOrdersToCSV(orders));
+  
+  const searchInput = document.getElementById('order-search');
+  searchInput.addEventListener('input', (e) => {
+    const val = e.target.value.toLowerCase();
+    document.querySelectorAll('#orders-table tbody tr').forEach(tr => {
+      tr.style.display = tr.dataset.search.includes(val) ? '' : 'none';
+    });
+  });
+}
+
+function exportOrdersToCSV(orders) {
+  const headers = ['Order ID', 'Customer Name', 'Customer Email', 'Items Count', 'Total Amount', 'Status', 'Date', 'Payment Method'];
+  const rows = orders.map(o => [
+    `GS-${String(o.id).padStart(3, '0')}`,
+    o.customer_name || 'Guest',
+    o.customer_email || '',
+    o.items.length,
+    o.total,
+    o.status,
+    new Date(o.created_at).toISOString(),
+    o.payment_method || 'Card'
+  ]);
+
+  const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  link.setAttribute("href", url);
+  link.setAttribute("download", `getsmart_orders_${new Date().toISOString().split('T')[0]}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 function showOrderDetail(id) {
