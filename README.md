@@ -1,16 +1,50 @@
-# React + Vite
+# 🛍️ GetSmart - Full-Stack E-commerce Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+GetSmart is a modern, responsive full-stack e-commerce application built with React, Express, and SQLite. It features a premium storefront for customers and a comprehensive ERP dashboard for administrators.
 
-Currently, two official plugins are available:
+## ✨ Key Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+### 🛒 Storefront (Customer Facing)
+- **Modern UI/UX**: Built with Framer Motion for smooth transitions and a premium feel.
+- **Product Discovery**: Dynamic categories (Men, Women, Kids), search, and real-time sorting/filtering.
+- **Smart Cart & Wishlist**: Persistent cart management with stock validation.
+- **Live Chat Support**: Integrated real-time chat with administrative support.
+- **Order Tracking**: Visual timeline for order status (Processing → Shipped → Delivered).
+- **Localized Checkout**: Supports Easypaisa, Bank Transfer, and COD.
 
-## React Compiler
+### 📊 Admin ERP (Manager Facing)
+- **Sales Analytics**: Real-time dashboard showing total revenue, order counts, and top products.
+- **Inventory Management**: Full CRUD operations for products with image upload support.
+- **Order Processing**: Detailed order management, status updates, and customer history.
+- **Live Support Center**: Chat interface to respond to customer inquiries in real-time.
+- **Customer Insights**: View customer spending habits and order frequency.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 🛠️ Technology Stack
+- **Frontend**: React, Vite, Framer Motion, Lucide Icons.
+- **Backend**: Node.js, Express.
+- **Database**: SQLite (via `better-sqlite3`).
+- **Styling**: Vanilla CSS (Modern CSS Variables & Glassmorphism).
 
-## Expanding the ESLint configuration
+## 🚀 Getting Started
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Prerequisites
+- Node.js (v18+)
+- npm
+
+### Installation
+1. Clone the repository
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the backend server:
+   ```bash
+   node server/index.js
+   ```
+4. Start the frontend development server:
+   ```bash
+   npm run dev
+   ```
+
+## 📜 License
+This project is for educational purposes. All rights reserved.
