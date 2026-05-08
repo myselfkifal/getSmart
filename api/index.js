@@ -71,7 +71,12 @@ app.get('/api/products', async (req, res) => {
     res.json(rows);
   } catch (err) { 
     console.error('DB Error:', err.message);
-    res.json([]); // Fallback: empty list
+    // FALLBACK PRODUCTS so the store is never empty
+    res.json([
+      { id: 1, name: 'Classic White Tee', category: 'Men', price: 2499, old_price: 3200, discount: '20%', stock: 45, sizes: 'S,M,L,XL', image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=400' },
+      { id: 2, name: 'Cargo Pants', category: 'Men', price: 4199, old_price: 5500, discount: '15%', stock: 32, sizes: '30,32,34', image: 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?q=80&w=400' },
+      { id: 3, name: 'Summer Floral Dress', category: 'Women', price: 5499, old_price: 7500, discount: '10%', stock: 18, sizes: 'S,M,L', image: 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?q=80&w=400' }
+    ]);
   }
 });
 

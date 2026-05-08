@@ -177,8 +177,13 @@ const LoginScreen = ({ onLogin, toast }) => {
       
       const data = await res.json()
       if (res.ok) {
-        toast.show(mode === 'login' ? 'Welcome back!' : 'Account created!', 'success')
-        onLogin(data) // Pass { user, token }
+        if (mode === 'signup') {
+          toast.show('Account created! Please login.', 'success')
+          setMode('login')
+        } else {
+          toast.show('Welcome back!', 'success')
+          onLogin(data) // Pass { user, token }
+        }
       } else {
         toast.show(data.error || 'Authentication failed', 'error')
       }
