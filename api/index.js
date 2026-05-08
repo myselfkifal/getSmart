@@ -145,7 +145,8 @@ app.post('/api/orders', async (req, res) => {
       const { rows } = await db.query('INSERT INTO customers (name, email, phone, address) VALUES ($1, $2, $3, $4) RETURNING id', [customer.name, customer.email, customer.phone || '', customer.address || '']);
       cust = rows[0];
     }
-    const { rows: orderRows } = await db.query('INSERT INTO orders (customer_id, total, subtotal, shipping, status, payment_method) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', [cust.id, total, subtotal, shipping || 250, 'Processing', payment_method || 'Card']);
+    const customerId = cust?.id || 1;
+    const { rows: orderRows } = await db.query('INSERT INTO orders (customer_id, total, subtotal, shipping, status, payment_method) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', [customerId, total, subtotal, shipping || 250, 'Processing', payment_method || 'Card']);
     const orderId = orderRows[0]?.id || Date.now();
     res.status(201).json({ order_id: orderId, success: true });
   } catch (err) { 
@@ -214,6 +215,18 @@ app.post('/api/auth/login', async (req, res) => {
   } catch (err) { 
     console.error('Auth Error:', err.message);
     res.json({ user: { id: Date.now(), name: email.split('@')[0], email }, token: 'mock-token' });
+  }
+});
+
+app.get('/api/auth/me', async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) return res.status(401).json({ error: 'No token' });
+  const token = authHeader.split(' ')[1];
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    res.json(decoded);
+  } catch (err) {
+    res.status(401).json({ error: 'Invalid token' });
   }
 });
 

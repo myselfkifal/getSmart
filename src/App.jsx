@@ -1979,7 +1979,10 @@ export default function App() {
         }));
         setProducts(mapped);
       })
-      .catch(() => console.log('API not available, using local data'));
+      .catch(() => {
+        console.log('API not available, using local data');
+        setProducts(PRODUCTS_DATA);
+      });
   }, [])
 
   useEffect(() => { localStorage.setItem('gs_token', token || '') }, [token])
