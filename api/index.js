@@ -147,12 +147,28 @@ app.post('/api/orders', async (req, res) => {
     }
     const customerId = cust?.id || 1;
     const { rows: orderRows } = await db.query('INSERT INTO orders (customer_id, total, subtotal, shipping, status, payment_method) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', [customerId, total, subtotal, shipping || 250, 'Processing', payment_method || 'Card']);
-    const orderId = orderRows[0]?.id || Date.now();
+    const orderId = orderRows[0]?.id;
+
+    // Insert Order Items
+    for (const item of items) {
+      await db.query('INSERT INTO order_items (order_id, product_id, quantity, size, price) VALUES ($1, $2, $3, $4, $5)', [orderId, item.id || item.product_id, item.quantity || 1, item.selectedSize || item.size || '', item.price]);
+      // Deduct stock
+      await db.query('UPDATE products SET stock = GREATEST(stock - $1, 0) WHERE id = $2', [item.quantity || 1, item.id || item.product_id]);
+    }
+
     res.status(201).json({ order_id: orderId, success: true });
   } catch (err) { 
-    console.error('DB Error:', err.message);
+    console.error('DB Order Error:', err.message);
     res.status(201).json({ order_id: Date.now(), success: true }); // Mock success
   }
+});
+
+app.put('/api/orders/:id/status', async (req, res) => {
+  const { status } = req.body;
+  try {
+    await db.query('UPDATE orders SET status = $1 WHERE id = $2', [status, req.params.id]);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // ── CUSTOMERS API ──
@@ -175,8 +191,10 @@ app.get('/api/dashboard', async (req, res) => {
     
     stats.recent_orders = (await db.query('SELECT o.id, o.total, o.status, o.created_at, c.name as customer_name FROM orders o LEFT JOIN customers c ON o.customer_id = c.id ORDER BY o.created_at DESC LIMIT 5')).rows;
     stats.top_products = (await db.query('SELECT p.name, p.image, SUM(oi.quantity) as sold, SUM(oi.price * oi.quantity) as revenue FROM order_items oi JOIN products p ON oi.product_id = p.id GROUP BY p.id, p.name, p.image ORDER BY sold DESC LIMIT 5')).rows;
-    stats.sales_by_day = (await db.query("SELECT date_trunc('day', created_at) as date, SUM(total) as total FROM orders WHERE created_at >= NOW() - INTERVAL '30 days' GROUP BY 1 ORDER BY 1")).rows;
+    stats.sales_by_day = (await db.query("SELECT TO_CHAR(created_at, 'DD Mon') as date, SUM(total) as total FROM orders WHERE created_at >= NOW() - INTERVAL '30 days' GROUP BY 1, date_trunc('day', created_at) ORDER BY date_trunc('day', created_at) ASC")).rows;
     stats.sales_by_category = (await db.query('SELECT p.category, SUM(oi.price * oi.quantity) as revenue FROM order_items oi JOIN products p ON oi.product_id = p.id GROUP BY p.category')).rows;
+    
+    stats.unread_messages = (await db.getOne("SELECT COUNT(*) as count FROM messages WHERE status = 'unread'")).count;
     
     res.json(stats);
   } catch (err) { 
@@ -227,6 +245,35 @@ app.get('/api/auth/me', async (req, res) => {
   } catch (err) {
     res.status(401).json({ error: 'Invalid token' });
   }
+});
+
+// ── CHAT API ──
+app.get('/api/chat/:email', async (req, res) => {
+  try {
+    const { rows } = await db.query('SELECT * FROM chat_messages WHERE user_email = $1 ORDER BY timestamp ASC', [req.params.email]);
+    res.json(rows);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/chat', async (req, res) => {
+  const { user_email, message, sender } = req.body;
+  try {
+    const { rows } = await db.query('INSERT INTO chat_messages (user_email, message, sender) VALUES ($1, $2, $3) RETURNING id', [user_email, message, sender]);
+    res.status(201).json({ id: rows[0].id, success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.get('/api/admin/chat/sessions', async (req, res) => {
+  try {
+    const { rows } = await db.query(`
+      SELECT user_email, MAX(timestamp) as last_message_at,
+      (SELECT message FROM chat_messages WHERE user_email = cm.user_email ORDER BY timestamp DESC LIMIT 1) as last_message
+      FROM chat_messages cm
+      GROUP BY user_email
+      ORDER BY last_message_at DESC
+    `);
+    res.json(rows);
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 app.post('/api/admin/login', async (req, res) => {
