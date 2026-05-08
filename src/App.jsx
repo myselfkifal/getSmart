@@ -538,9 +538,7 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
       <footer style={{ borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '40px', paddingBottom: '40px', textAlign: 'center' }}>
         <div style={{ fontSize: '20px', fontWeight: 900, marginBottom: '16px', background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>GetSmart</div>
         <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', marginBottom: '24px' }}>
-          {['Instagram', 'Facebook', 'Twitter'].map(social => (
-            <span key={social} style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', cursor: 'pointer' }}>{social}</span>
-          ))}
+          {/* Social Icons Removed */}
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: '12px' }}>© 2026 GetSmart Store. Built with ❤️ in Pakistan.</p>
       </footer>
@@ -1533,7 +1531,7 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, 
           }}>
             {user?.email ? user.email[0].toUpperCase() : 'U'}
           </div>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '4px' }}>{user?.email ? user.email.split('@')[0] : 'Guest'}</h2>
+          <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '4px' }}>{user?.name || user?.email?.split('@')[0] || 'Guest'}</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>{user?.email || 'guest@getsmart.com'}</p>
         </div>
 
