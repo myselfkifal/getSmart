@@ -490,7 +490,7 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
       </div>
 
       <div className="section-title">{searchQuery || priceFilter ? 'Search Results' : 'Featured Products'}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <div className="product-grid">
         {products && products.length > 0 ? products.map(p => (
           <ProductCard 
             key={p.id} 
@@ -666,7 +666,7 @@ const CategoryView = ({ name, products = [], onProductSelect, onBack, wishlist =
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <div className="product-grid">
         {products.length > 0 ? products.map(p => (
           <ProductCard 
             key={p.id} 
@@ -676,7 +676,7 @@ const CategoryView = ({ name, products = [], onProductSelect, onBack, wishlist =
             onClick={() => onProductSelect(p)} 
           />
         )) : (
-          <div style={{ gridColumn: '1/3', textAlign: 'center', padding: '40px 0' }}>
+          <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px 0' }}>
             <p style={{ color: 'var(--text-secondary)' }}>No products found matching your search.</p>
           </div>
         )}
@@ -718,8 +718,8 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
   }
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ paddingBottom: '160px' }}>
-      <div style={{ position: 'relative' }}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ paddingBottom: '160px' }} className="detail-layout">
+      <div className="detail-image-section" style={{ position: 'relative' }}>
         <AnimatePresence mode="wait">
           <motion.img 
             key={activeImage}
@@ -727,7 +727,7 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             src={product.gallery?.[activeImage] || product.image} 
-            style={{ width: '100%', aspectRatio: '1/1.1', objectFit: 'cover' }} 
+            style={{ width: '100%', aspectRatio: '1/1.1', objectFit: 'cover', borderRadius: '0 0 30px 30px' }} 
             alt={product.name} 
           />
         </AnimatePresence>
@@ -790,7 +790,7 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
         </div>
       </div>
 
-      <div style={{ 
+      <div className="detail-info-section" style={{ 
         padding: '30px 24px', 
         background: 'var(--bg-primary)', 
         marginTop: '-30px', 
@@ -1039,45 +1039,15 @@ const WishlistView = ({ wishlist, onProductSelect, onRemove }) => (
           </p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+        <div className="product-grid">
           {wishlist.map(p => (
-            <div key={p.id} style={{ position: 'relative' }}>
-              <div onClick={() => onProductSelect(p)} style={{ cursor: 'pointer' }}>
-                <div style={{ 
-                  width: '100%', 
-                  aspectRatio: '1/1.2', 
-                  background: '#f0f0f0', 
-                  borderRadius: '16px', 
-                  overflow: 'hidden',
-                  boxShadow: '0 8px 20px rgba(0,0,0,0.05)'
-                }}>
-                  <img src={p.image} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt={p.name} />
-                </div>
-                <div style={{ fontSize: '14px', fontWeight: 600, marginTop: '12px', color: 'var(--text-primary)' }}>{p.name}</div>
-                <div style={{ fontSize: '15px', color: 'var(--accent-primary)', fontWeight: 700, marginTop: '4px' }}>Rs. {p.price}</div>
-              </div>
-              <button 
-                onClick={() => onRemove(p.id)}
-                style={{ 
-                  position: 'absolute', 
-                  top: '10px', 
-                  right: '10px', 
-                  background: 'rgba(255,255,255,0.9)', 
-                  backdropFilter: 'blur(10px)',
-                  border: 'none', 
-                  borderRadius: '50%', 
-                  width: '32px', 
-                  height: '32px', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  color: 'var(--danger)',
-                  boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
-                }}
-              >
-                <X size={16} />
-              </button>
-            </div>
+            <ProductCard 
+              key={p.id} 
+              product={p} 
+              isWishlisted={true}
+              onToggleWishlist={() => onRemove(p.id)}
+              onClick={() => onProductSelect(p)} 
+            />
           ))}
         </div>
       )}
@@ -1107,7 +1077,7 @@ const CartView = ({ cart, onUpdateQuantity, onRemove, onCheckout }) => {
         <h1 style={{ fontSize: '20px', fontWeight: 700 }}>My Cart</h1>
       </header>
 
-      <div style={{ padding: '24px' }}>
+      <div className="responsive-container" style={{ padding: '24px' }}>
         {cart.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '60px 24px', background: 'white', borderRadius: '32px', border: '2px dashed rgba(0,0,0,0.05)', marginTop: '40px' }}>
             <ShoppingBag size={48} color="var(--accent-primary)" opacity={0.3} style={{ marginBottom: '20px' }} />
@@ -1117,7 +1087,7 @@ const CartView = ({ cart, onUpdateQuantity, onRemove, onCheckout }) => {
           </div>
         ) : (
           <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '40px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
               {cart.map((item, idx) => (
                 <motion.div 
                   key={`${item.id}-${item.selectedSize}`} 
@@ -1137,7 +1107,7 @@ const CartView = ({ cart, onUpdateQuantity, onRemove, onCheckout }) => {
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <h4 style={{ fontSize: '15px', fontWeight: 700 }}>{item.name}</h4>
-                        <button onClick={() => onRemove(item.id, item.selectedSize)} style={{ color: 'var(--danger)', padding: '8px' }}><X size={18} /></button>
+                        <button onClick={() => onRemove(item.id, item.selectedSize)} style={{ color: 'var(--danger)', padding: '8px', background: 'none', border: 'none' }}><X size={18} /></button>
                       </div>
                       <div style={{ fontSize: '12px', color: 'var(--accent-primary)', fontWeight: 700, marginTop: '2px' }}>Size: {item.selectedSize}</div>
                     </div>
@@ -1147,12 +1117,12 @@ const CartView = ({ cart, onUpdateQuantity, onRemove, onCheckout }) => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-secondary)', padding: '4px', borderRadius: '12px' }}>
                         <button 
                           onClick={() => onUpdateQuantity(item.id, item.selectedSize, -1)}
-                          style={{ width: '28px', height: '28px', background: 'white', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}
+                          style={{ width: '28px', height: '28px', background: 'white', border: 'none', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 5px rgba(0,0,0,0.05)', cursor: 'pointer' }}
                         >-</button>
                         <span style={{ fontWeight: 700, fontSize: '14px', minWidth: '20px', textAlign: 'center' }}>{item.quantity}</span>
                         <button 
                           onClick={() => onUpdateQuantity(item.id, item.selectedSize, 1)}
-                          style={{ width: '28px', height: '28px', background: 'white', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}
+                          style={{ width: '28px', height: '28px', background: 'white', border: 'none', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 5px rgba(0,0,0,0.05)', cursor: 'pointer' }}
                         >+</button>
                       </div>
                     </div>
@@ -1214,7 +1184,7 @@ const CheckoutView = ({ cart, shippingInfo, setShippingInfo, onContinue }) => {
         <h1 style={{ fontSize: '20px', fontWeight: 700 }}>Checkout</h1>
       </header>
 
-      <div style={{ padding: '24px' }}>
+      <div className="responsive-container" style={{ padding: '24px' }}>
         {/* Delivery Details */}
         <div style={{ background: 'white', padding: '24px', marginBottom: '24px', borderRadius: '24px', boxShadow: 'var(--card-shadow)', border: '1px solid rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
@@ -1348,48 +1318,50 @@ const ConfirmedView = ({ orderDetails, shippingInfo, onContinueShopping, onTrack
     transition={{ duration: 0.5, type: 'spring', damping: 20 }}
     style={{ padding: '40px 24px', textAlign: 'center' }}
   >
-    <div style={{ 
-      width: '100px', 
-      height: '100px', 
-      background: 'var(--success)', 
-      borderRadius: '50%', 
-      margin: '0 auto 32px', 
-      display: 'flex', 
-      alignItems: 'center', 
-      justifyContent: 'center',
-      boxShadow: '0 15px 30px rgba(52,199,89,0.2)',
-      color: 'white'
-    }}>
-      <CheckCircle size={50} />
-    </div>
-    
-    <h1 style={{ fontSize: '28px', marginBottom: '12px' }}>Order Placed!</h1>
-    <p style={{ color: 'var(--text-secondary)', marginBottom: '40px', lineHeight: '1.6' }}>
-      Thank you for shopping with GetSmart{shippingInfo.name ? `, ${shippingInfo.name.split(' ')[0]}` : ''}! Your order is being processed.
-    </p>
-    
-    <div style={{ background: 'white', padding: '24px', borderRadius: '24px', textAlign: 'left', boxShadow: 'var(--card-shadow)', border: '1px solid rgba(0,0,0,0.03)', marginBottom: '40px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
-        <span style={{ fontSize: '14px', color: 'var(--text-secondary)', fontWeight: 500 }}>Order ID</span>
-        <span style={{ fontWeight: 700 }}>#GS-{String(orderDetails?.order_id || '').padStart(3, '0')}</span>
+    <div className="responsive-container">
+      <div style={{ 
+        width: '100px', 
+        height: '100px', 
+        background: 'var(--success)', 
+        borderRadius: '50%', 
+        margin: '0 auto 32px', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center',
+        boxShadow: '0 15px 30px rgba(52,199,89,0.2)',
+        color: 'white'
+      }}>
+        <CheckCircle size={50} />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
-        <span style={{ fontSize: '14px', color: 'var(--text-secondary)', fontWeight: 500 }}>Status</span>
-        <span style={{ color: '#f59e0b', fontWeight: 700 }}>Processing</span>
+      
+      <h1 style={{ fontSize: '28px', marginBottom: '12px' }}>Order Placed!</h1>
+      <p style={{ color: 'var(--text-secondary)', marginBottom: '40px', lineHeight: '1.6' }}>
+        Thank you for shopping with GetSmart{shippingInfo.name ? `, ${shippingInfo.name.split(' ')[0]}` : ''}! Your order is being processed.
+      </p>
+      
+      <div style={{ background: 'white', padding: '24px', borderRadius: '24px', textAlign: 'left', boxShadow: 'var(--card-shadow)', border: '1px solid rgba(0,0,0,0.03)', marginBottom: '40px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+          <span style={{ fontSize: '14px', color: 'var(--text-secondary)', fontWeight: 500 }}>Order ID</span>
+          <span style={{ fontWeight: 700 }}>#GS-{String(orderDetails?.order_id || '').padStart(3, '0')}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+          <span style={{ fontSize: '14px', color: 'var(--text-secondary)', fontWeight: 500 }}>Status</span>
+          <span style={{ color: '#f59e0b', fontWeight: 700 }}>Processing</span>
+        </div>
+        <div style={{ height: '1px', background: 'rgba(0,0,0,0.05)', marginBottom: '20px' }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: '16px', fontWeight: 600 }}>Total Paid</span>
+          <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-primary)' }}>Rs. {Number(orderDetails?.total || 0).toLocaleString()}</span>
+        </div>
       </div>
-      <div style={{ height: '1px', background: 'rgba(0,0,0,0.05)', marginBottom: '20px' }} />
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: '16px', fontWeight: 600 }}>Total Paid</span>
-        <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-primary)' }}>Rs. {Number(orderDetails?.total || 0).toLocaleString()}</span>
-      </div>
-    </div>
 
-    <button className="btn-primary" onClick={onTrackOrder} style={{ width: '100%', padding: '18px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-      <Truck size={20} /> Track My Order
-    </button>
-    <button onClick={onContinueShopping} style={{ width: '100%', padding: '16px', background: 'rgba(0,122,255,0.05)', color: 'var(--accent-primary)', borderRadius: '16px', fontSize: '16px', fontWeight: 700 }}>
-      Continue Shopping
-    </button>
+      <button className="btn-primary" onClick={onTrackOrder} style={{ width: '100%', padding: '18px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+        <Truck size={20} /> Track My Order
+      </button>
+      <button onClick={onContinueShopping} style={{ width: '100%', padding: '16px', background: 'rgba(0,122,255,0.05)', color: 'var(--accent-primary)', borderRadius: '16px', fontSize: '16px', fontWeight: 700, border: 'none', cursor: 'pointer' }}>
+        Continue Shopping
+      </button>
+    </div>
   </motion.div>
 )
 
@@ -1530,7 +1502,7 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, 
         <h1 style={{ fontSize: '20px', fontWeight: 700 }}>My Profile</h1>
       </header>
 
-      <div style={{ padding: '24px' }}>
+      <div className="responsive-container" style={{ padding: '24px' }}>
         {/* Profile Header */}
         <div style={{ 
           background: 'white', 

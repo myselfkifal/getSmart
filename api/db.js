@@ -118,6 +118,9 @@ export const initDB = async () => {
 
   } catch (err) {
     console.error('❌ Database Init Error:', err.message);
+    if (err.message.includes('ENOTFOUND')) {
+      console.error('💡 TIP: This is a DNS error. Try using the Supabase Pooled connection string (.pooler.supabase.com) instead of the Direct one.');
+    }
   }
 };
 
