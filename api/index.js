@@ -213,8 +213,7 @@ app.post('/api/auth/login', async (req, res) => {
     const token = jwt.sign({ id: user.id, name: user.name, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ user: { id: user.id, name: user.name, email: user.email }, token });
   } catch (err) { 
-    console.error('Auth Error:', err.message);
-    res.json({ user: { id: Date.now(), name: email.split('@')[0], email }, token: 'mock-token' });
+    res.status(500).json({ error: err.message }); 
   }
 });
 

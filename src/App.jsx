@@ -1440,10 +1440,9 @@ const ChatOverlay = ({ isOpen, onClose, user, messages, onSendMessage }) => {
   )
 }
 
-const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, token }) => {
-  const [orders, setOrders] = useState([])
+const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, token, orders, setOrders }) => {
   const [expandedOrder, setExpandedOrder] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [sendingEmail, setSendingEmail] = useState(false)
 
   const handleEmailSupport = async () => {
@@ -1467,23 +1466,7 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, 
     }
   }
 
-  useEffect(() => {
-    if (!user?.email) return;
-    const fetchOrders = () => {
-      fetch(`${API_URL}/orders?email=${user.email}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
-        .then(r => r.json())
-        .then(data => {
-          setOrders(data)
-          setLoading(false)
-        })
-        .catch(() => setLoading(false))
-    };
-    fetchOrders();
-    const interval = setInterval(fetchOrders, 10000); // Auto refresh order status
-    return () => clearInterval(interval);
-  }, [user?.email])
+  // Unified orders from App state
 
   const statusSteps = ['Processing', 'Shipped', 'Delivered']
   const getStepIndex = (status) => statusSteps.indexOf(status)
@@ -1939,8 +1922,9 @@ export default function App() {
   const [token, setToken] = useState(localStorage.getItem('gs_token'))
   const [screen, setScreen] = useState(token ? 'home' : 'login')
   const [user, setUser] = useState(null)
-  const [cart, setCart] = useState([])
-  const [wishlist, setWishlist] = useState([])
+  const [cart, setCart] = useState(JSON.parse(localStorage.getItem('gs_cart') || '[]'))
+  const [wishlist, setWishlist] = useState(JSON.parse(localStorage.getItem('gs_wishlist') || '[]'))
+  const [orders, setOrders] = useState(JSON.parse(localStorage.getItem('gs_orders') || '[]'))
   const [products, setProducts] = useState([])
   const [priceFilter, setPriceFilter] = useState(null)
   const [sortOrder, setSortOrder] = useState('newest')
@@ -1986,6 +1970,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('gs_token', token || '') }, [token])
   useEffect(() => { localStorage.setItem('gs_cart', JSON.stringify(cart)) }, [cart])
   useEffect(() => { localStorage.setItem('gs_wishlist', JSON.stringify(wishlist)) }, [wishlist])
+  useEffect(() => { localStorage.setItem('gs_orders', JSON.stringify(orders)) }, [orders])
   const [reviews, setReviews] = useState({
     '1': [
       { user: 'Ahmed R.', rating: 5, comment: 'Amazing quality! The fabric is very breathable.', date: '2 days ago' },
@@ -2146,6 +2131,14 @@ export default function App() {
         })
       });
       const data = await res.json();
+      const newOrder = { 
+        id: data.order_id, 
+        created_at: new Date().toISOString(), 
+        status: 'Processing', 
+        total: details.total, 
+        items: cart.map(item => ({ ...item, product_name: item.name })) 
+      };
+      setOrders([newOrder, ...orders]); // Persist locally!
       setOrderDetails({ ...details, order_id: data.order_id })
       toast.show('Order placed successfully! 🎉', 'success')
       // Re-fetch products to update stock
@@ -2154,7 +2147,15 @@ export default function App() {
         setProducts(mapped);
       }).catch(() => {});
     } catch (err) {
-      setOrderDetails(details)
+      const mockOrder = { 
+        id: Date.now(), 
+        created_at: new Date().toISOString(), 
+        status: 'Offline', 
+        total: details.total, 
+        items: cart.map(item => ({ ...item, product_name: item.name })) 
+      };
+      setOrders([mockOrder, ...orders]); // Persist locally!
+      setOrderDetails({ ...details, order_id: mockOrder.id })
       toast.show('Order placed (offline mode)', 'info')
     }
     setCart([])
@@ -2253,6 +2254,8 @@ export default function App() {
             user={user} 
             toast={toast}
             token={token}
+            orders={orders} // Pass the orders!
+            setOrders={setOrders}
             onBack={() => setScreen('home')} 
             onLogout={() => { setUser(null); setToken(null); localStorage.removeItem('gs_token'); setScreen('login') }}
             onChatOpen={() => setChatOpen(true)}
