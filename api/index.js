@@ -159,10 +159,11 @@ app.get('/api/dashboard', async (req, res) => {
 // ── AUTH API ──
 app.post('/api/auth/register', async (req, res) => {
   const { name, email, password, phone, address } = req.body;
+  const normalizedEmail = email.toLowerCase();
   try {
     const hash = await bcrypt.hash(password, 10);
-    const { rows } = await db.query('INSERT INTO customers (name, email, password_hash, phone, address) VALUES (?, ?, ?, ?, ?) RETURNING id', [name, email, hash, phone || '', address || '']);
-    const user = { id: rows[0].id, name, email };
+    const { rows } = await db.query('INSERT INTO customers (name, email, password_hash, phone, address) VALUES (?, ?, ?, ?, ?) RETURNING id', [name, normalizedEmail, hash, phone || '', address || '']);
+    const user = { id: rows[0].id, name, email: normalizedEmail };
     const token = jwt.sign(user, JWT_SECRET, { expiresIn: '7d' });
     res.status(201).json({ user, token });
   } catch (err) { res.status(500).json({ error: err.message }); }
@@ -170,8 +171,9 @@ app.post('/api/auth/register', async (req, res) => {
 
 app.post('/api/auth/login', async (req, res) => {
   const { email, password } = req.body;
+  const normalizedEmail = email.toLowerCase();
   try {
-    const user = await db.getOne('SELECT * FROM customers WHERE email = ?', [email]);
+    const user = await db.getOne('SELECT * FROM customers WHERE email = ?', [normalizedEmail]);
     if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) return res.status(401).json({ error: 'Invalid credentials' });
     const token = jwt.sign({ id: user.id, name: user.name, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ user: { id: user.id, name: user.name, email: user.email }, token });
