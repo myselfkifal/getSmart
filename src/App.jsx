@@ -419,6 +419,34 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
         </div>
       </div>
 
+      {/* Testing Poster */}
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        style={{ 
+          marginBottom: '40px',
+          borderRadius: '24px',
+          overflow: 'hidden',
+          background: 'var(--bg-surface)',
+          border: '1px solid rgba(0,0,0,0.05)',
+          boxShadow: '0 10px 25px rgba(0,0,0,0.03)',
+          cursor: 'pointer'
+        }}
+      >
+        <img 
+          src="/testing_banner.png" 
+          alt="Testing Mode" 
+          style={{ width: '100%', height: 'auto', display: 'block' }} 
+        />
+        <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Beta Testing Phase</div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>Your orders help us improve the system!</div>
+          </div>
+          <ChevronRight size={18} color="var(--accent-primary)" />
+        </div>
+      </motion.div>
+
       <div style={{ 
         display: 'flex', 
         alignItems: 'center', 
