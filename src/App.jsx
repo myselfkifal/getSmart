@@ -372,80 +372,68 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
     <div style={{ background: 'var(--accent-primary)', color: 'white', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 700, letterSpacing: '0.5px' }}>
       🎉 FREE SHIPPING ON ALL ORDERS OVER RS. 5,000
     </div>
-    <header style={{ 
-      padding: '24px', 
-      display: 'flex', 
-      justifyContent: 'center', 
-      alignItems: 'center',
-      position: 'sticky',
-      top: 0,
-      zIndex: 50,
-      background: 'rgba(252, 252, 252, 0.8)',
-      backdropFilter: 'blur(20px)',
-      borderBottom: '1px solid rgba(0,0,0,0.05)'
-    }}>
-      <h1 style={{ fontSize: '22px', fontWeight: 800, background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>GetSmart</h1>
-    </header>
-
-    <div style={{ padding: '20px' }}>
-      <div style={{ 
-        height: '220px', 
-        borderRadius: '32px', 
-        background: 'linear-gradient(135deg, #1a1a1a 0%, #3a3a3a 100%)',
-        position: 'relative',
-        overflow: 'hidden',
-        marginBottom: '40px',
-        boxShadow: '0 20px 40px rgba(0,0,0,0.15)'
+      <header style={{ 
+        padding: '24px', 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        background: 'rgba(252, 252, 252, 0.8)',
+        backdropFilter: 'blur(20px)',
+        borderBottom: '1px solid rgba(0,0,0,0.05)'
       }}>
+        <h1 style={{ fontSize: '22px', fontWeight: 800, background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>GetSmart</h1>
         <div style={{ 
           position: 'absolute', 
-          top: 0, 
-          left: 0, 
-          right: 0, 
-          bottom: 0, 
-          backgroundImage: 'url("https://images.unsplash.com/photo-1441984908747-d4121f2d5731?q=80&w=800")',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          opacity: 0.4,
-          filter: 'grayscale(100%)'
-        }} />
-
-        <div style={{ position: 'relative', zIndex: 1, padding: '32px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span style={{ background: 'var(--accent-primary)', color: 'white', fontSize: '10px', fontWeight: 800, padding: '4px 8px', borderRadius: '20px', textTransform: 'uppercase' }}>Flash Sale</span>
-          </div>
-          <h2 style={{ fontSize: '28px', fontWeight: 800, color: 'white', lineHeight: 1.1 }}>Exclusive Mid-Season <br/> Collections</h2>
-          <CountdownTimer />
+          right: '16px', 
+          top: '50%', 
+          transform: 'translateY(-50%)',
+          background: 'rgba(255, 59, 48, 0.1)',
+          color: '#ff3b30',
+          fontSize: '10px',
+          fontWeight: 800,
+          padding: '4px 10px',
+          borderRadius: '12px',
+          border: '1px solid rgba(255, 59, 48, 0.2)',
+          letterSpacing: '0.5px'
+        }}>
+          TESTING
         </div>
-      </div>
+      </header>
 
-      {/* Testing Poster */}
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        whileInView={{ opacity: 1, scale: 1 }}
-        style={{ 
-          marginBottom: '40px',
-          borderRadius: '24px',
+      <div style={{ padding: '20px' }}>
+        <div style={{ 
+          height: '220px', 
+          borderRadius: '32px', 
+          background: 'linear-gradient(135deg, #1a1a1a 0%, #3a3a3a 100%)',
+          position: 'relative',
           overflow: 'hidden',
-          background: 'var(--bg-surface)',
-          border: '1px solid rgba(0,0,0,0.05)',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.03)',
-          cursor: 'pointer'
-        }}
-      >
-        <img 
-          src="/testing_banner.png" 
-          alt="Testing Mode" 
-          style={{ width: '100%', height: 'auto', display: 'block' }} 
-        />
-        <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Beta Testing Phase</div>
-            <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>Your orders help us improve the system!</div>
+          marginBottom: '40px',
+          boxShadow: '0 20px 40px rgba(0,0,0,0.15)'
+        }}>
+          <div style={{ 
+            position: 'absolute', 
+            top: 0, 
+            left: 0, 
+            right: 0, 
+            bottom: 0, 
+            backgroundImage: 'url("https://images.unsplash.com/photo-1441984908747-d4121f2d5731?q=80&w=800")',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: 0.4,
+            filter: 'grayscale(100%)'
+          }} />
+
+          <div style={{ position: 'relative', zIndex: 1, padding: '32px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+              <span style={{ background: 'var(--accent-primary)', color: 'white', fontSize: '10px', fontWeight: 800, padding: '4px 8px', borderRadius: '20px', textTransform: 'uppercase' }}>Flash Sale</span>
+            </div>
+            <h2 style={{ fontSize: '28px', fontWeight: 800, color: 'white', lineHeight: 1.1 }}>Exclusive Mid-Season <br/> Collections</h2>
+            <CountdownTimer />
           </div>
-          <ChevronRight size={18} color="var(--accent-primary)" />
         </div>
-      </motion.div>
 
       <div style={{ 
         display: 'flex', 
