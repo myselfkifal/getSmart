@@ -408,7 +408,7 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
             textTransform: 'uppercase',
             border: '1px solid rgba(255,255,255,0.1)'
           }}>
-            Premium
+            Testing
           </div>
         </motion.div>
       </header>
