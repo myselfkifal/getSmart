@@ -385,22 +385,27 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
         borderBottom: '1px solid rgba(0,0,0,0.05)'
       }}>
         <h1 style={{ fontSize: '22px', fontWeight: 800, background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>GetSmart</h1>
-        <div style={{ 
-          position: 'absolute', 
-          right: '16px', 
-          top: '50%', 
-          transform: 'translateY(-50%)',
-          background: 'rgba(255, 59, 48, 0.1)',
-          color: '#ff3b30',
-          fontSize: '10px',
-          fontWeight: 800,
-          padding: '4px 10px',
-          borderRadius: '12px',
-          border: '1px solid rgba(255, 59, 48, 0.2)',
-          letterSpacing: '0.5px'
-        }}>
-          TESTING
-        </div>
+        <motion.div 
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.5 }}
+          style={{ 
+            position: 'absolute', 
+            right: '16px', 
+            top: '50%', 
+            transform: 'translateY(-50%)',
+            background: 'rgba(0, 122, 255, 0.1)',
+            color: 'var(--accent-primary)',
+            fontSize: '10px',
+            fontWeight: 800,
+            padding: '4px 10px',
+            borderRadius: '12px',
+            border: '1px solid rgba(0, 122, 255, 0.2)',
+            letterSpacing: '1px'
+          }}
+        >
+          BETA
+        </motion.div>
       </header>
 
       <div style={{ padding: '20px' }}>
