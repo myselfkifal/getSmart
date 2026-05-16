@@ -1517,7 +1517,7 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, 
 
   // Unified orders from App state
 
-  const statusSteps = ['Processing', 'Shipped', 'Delivered']
+  const statusSteps = ['Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered']
   const getStepIndex = (status) => statusSteps.indexOf(status)
 
   return (
@@ -1626,14 +1626,18 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, 
                           return (
                             <div key={step} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', flex: 1, position: 'relative' }}>
                               {i > 0 && <div style={{ position: 'absolute', top: '12px', right: '50%', width: '100%', height: '2px', background: active ? 'var(--accent-primary)' : '#eee', zIndex: 0 }} />}
-                              <div style={{ 
-                                width: '24px', height: '24px', borderRadius: '50%', 
-                                background: active ? 'var(--accent-primary)' : '#eee', 
-                                display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1,
-                                boxShadow: active ? '0 4px 10px rgba(0,122,255,0.2)' : 'none'
-                              }}>
-                                {i === 0 ? <Clock size={12} color={active ? 'white' : '#999'} /> : i === 1 ? <Truck size={12} color={active ? 'white' : '#999'} /> : <CheckCircle size={12} color={active ? 'white' : '#999'} />}
-                              </div>
+                                <div style={{ 
+                                  width: '24px', height: '24px', borderRadius: '50%', 
+                                  background: active ? 'var(--accent-primary)' : '#eee', 
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1,
+                                  boxShadow: active ? '0 4px 10px rgba(0,122,255,0.2)' : 'none'
+                                }}>
+                                  {i === 0 ? <Clock size={12} color={active ? 'white' : '#999'} /> : 
+                                   i === 1 ? <Package size={12} color={active ? 'white' : '#999'} /> : 
+                                   i === 2 ? <Truck size={12} color={active ? 'white' : '#999'} /> : 
+                                   i === 3 ? <MapPin size={12} color={active ? 'white' : '#999'} /> : 
+                                   <CheckCircle size={12} color={active ? 'white' : '#999'} />}
+                                </div>
                               <span style={{ fontSize: '10px', fontWeight: 600, color: active ? 'var(--accent-primary)' : '#999' }}>{step}</span>
                             </div>
                           )

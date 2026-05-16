@@ -433,7 +433,7 @@ async function renderOrders() {
               <td><span class="status-badge ${o.status.toLowerCase()}">${o.status}</span></td>
               <td>
                 <select onclick="event.stopPropagation()" onchange="updateOrderStatus(${o.id}, this.value)" style="background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;font-weight:600;">
-                  ${['Processing', 'Shipped', 'Delivered', 'Cancelled'].map(s => 
+                  ${['Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'].map(s => 
                     `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`
                   ).join('')}
                 </select>
