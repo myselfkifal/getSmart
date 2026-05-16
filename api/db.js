@@ -1,29 +1,13 @@
 import pkg from 'pg';
 const { Pool } = pkg;
 
-// Use your Supabase/PostgreSQL connection string here
-// format: postgres://user:password@host:port/database
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  console.warn('⚠️ WARNING: DATABASE_URL not found. Cloud database is not connected.');
-}
-
+// Use DATABASE_URL env var on Vercel, fallback for local dev
 const pool = new Pool({
-  connectionString,
-  ssl: {
-    rejectUnauthorized: false // Required for Supabase/Heroku/Render
-  }
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
 });
 
-// Helper to mimic the simplified API
-export const query = (text, params) => pool.query(text, params);
-export const getOne = async (text, params) => {
-  const { rows } = await pool.query(text, params);
-  return rows[0];
-};
-
-// ── Create Tables (PostgreSQL Syntax) ──
+// Initialize Tables (PostgreSQL syntax)
 export const initDB = async () => {
   try {
     await pool.query(`
@@ -97,31 +81,46 @@ export const initDB = async () => {
       );
     `);
 
-    // Seed Data if empty
-    const { rows } = await pool.query('SELECT COUNT(*) FROM products');
-    if (parseInt(rows[0].count) === 0) {
-      await pool.query(`
-        INSERT INTO products (name, category, price, old_price, discount, stock, sizes, description, image)
-        VALUES 
-        ('Classic White Tee', 'Men', 2499, 3200, '20%', 45, 'S,M,L,XL,XXL', 'Premium cotton classic fit white t-shirt.', 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=400'),
-        ('Cargo Pants', 'Men', 4199, 5500, '15%', 32, '28,30,32,34,36', 'Durable cargo pants with multiple pockets.', 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?q=80&w=400'),
-        ('Summer Floral Dress', 'Women', 5499, 7500, '10%', 18, 'XS,S,M,L', 'Beautiful summer floral dress.', 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?q=80&w=400')
-      `);
-      console.log('✅ Seeded cloud products');
+    // Seed admin if empty
+    const adminRes = await pool.query('SELECT COUNT(*) as count FROM admin_users');
+    if (parseInt(adminRes.rows[0].count) === 0) {
+      await pool.query("INSERT INTO admin_users (username, password) VALUES ('admin', 'admin123') ON CONFLICT DO NOTHING");
+      console.log('✅ Seeded admin user');
     }
 
-    const { rows: adminRows } = await pool.query('SELECT COUNT(*) FROM admin_users');
-    if (parseInt(adminRows[0].count) === 0) {
-      await pool.query("INSERT INTO admin_users (username, password) VALUES ('admin', 'admin123')");
-      console.log('✅ Seeded cloud admin');
+    // Seed products if empty
+    const productRes = await pool.query('SELECT COUNT(*) as count FROM products');
+    if (parseInt(productRes.rows[0].count) === 0) {
+      const insertProduct = `INSERT INTO products (name, category, price, old_price, discount, stock, sizes, description, image) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`;
+      await pool.query(insertProduct, ['Classic White Tee', 'Men', 2499, 3200, '20%', 45, 'S,M,L,XL,XXL', 'Premium cotton classic fit white t-shirt.', 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=400']);
+      await pool.query(insertProduct, ['Cargo Pants', 'Men', 4199, 5500, '15%', 32, '28,30,32,34,36', 'Durable cargo pants with multiple pockets.', 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?q=80&w=400']);
+      await pool.query(insertProduct, ['Summer Floral Dress', 'Women', 5499, 7500, '10%', 18, 'XS,S,M,L', 'Beautiful summer floral dress.', 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?q=80&w=400']);
+      await pool.query(insertProduct, ['Silk Blouse', 'Women', 3299, 4500, '25%', 22, 'XS,S,M,L', 'Elegant silk blouse for any occasion.', 'https://images.unsplash.com/photo-1551163943-3f6a855d1153?q=80&w=400']);
+      await pool.query(insertProduct, ['Cotton Hoodie', 'Kids', 1999, 2999, '30%', 40, 'XS,S,M,L', 'Comfortable cotton hoodie for kids.', 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80&w=400']);
+      await pool.query(insertProduct, ['Tech Jacket', 'Men', 8999, 12000, '20%', 15, 'S,M,L,XL', 'Premium tech jacket with water resistance.', 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?q=80&w=400']);
+      console.log('✅ Seeded products');
     }
 
+    console.log('✅ Database initialized');
   } catch (err) {
-    console.error('❌ Database Init Error:', err.message);
-    if (err.message.includes('ENOTFOUND')) {
-      console.error('💡 TIP: This is a DNS error. Try using the Supabase Pooled connection string (.pooler.supabase.com) instead of the Direct one.');
-    }
+    console.error('❌ DB Init Error:', err.message);
   }
 };
 
-export default { pool, query, getOne, initDB };
+// Query helpers (pg-compatible, async)
+export const query = async (text, params = []) => {
+  const client = await pool.connect();
+  try {
+    const result = await client.query(text, params);
+    return { rows: result.rows, rowCount: result.rowCount };
+  } finally {
+    client.release();
+  }
+};
+
+export const getOne = async (text, params = []) => {
+  const result = await query(text, params);
+  return result.rows[0] || null;
+};
+
+export default { query, getOne, initDB };

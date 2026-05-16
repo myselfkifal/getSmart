@@ -7,3 +7,5 @@ server/getsmart.db-shm
 .DS_Store
 *.log
 .gemini/
+GetSmart_Project.zip
+admin_backup/
