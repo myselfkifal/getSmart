@@ -81,11 +81,14 @@ export const initDB = async () => {
       );
     `);
 
-    // Seed admin if empty
+    // Ensure admin credentials match user's request
     const adminRes = await pool.query('SELECT COUNT(*) as count FROM admin_users');
     if (parseInt(adminRes.rows[0].count) === 0) {
-      await pool.query("INSERT INTO admin_users (username, password) VALUES ('admin', 'admin123') ON CONFLICT DO NOTHING");
+      await pool.query("INSERT INTO admin_users (username, password) VALUES ('admin!101', 'KifaL@()') ON CONFLICT DO NOTHING");
       console.log('✅ Seeded admin user');
+    } else {
+      // Force update to requested credentials
+      await pool.query("UPDATE admin_users SET username = $1, password = $2 WHERE id = (SELECT id FROM admin_users ORDER BY id ASC LIMIT 1)", ['admin!101', 'KifaL@()']);
     }
 
     // Seed products if empty
