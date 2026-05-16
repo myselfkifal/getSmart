@@ -290,6 +290,15 @@ const LoginScreen = ({ onLogin, toast }) => {
         >
           {mode === 'login' ? "Don't have an account? Sign Up" : 'Already have an account? Login'}
         </button>
+
+        <div style={{ height: '1px', background: 'rgba(0,0,0,0.05)', margin: '20px 0' }} />
+        
+        <button 
+          onClick={() => onLogin({ user: null, token: null })}
+          style={{ color: 'var(--accent-primary)', fontSize: '15px', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer' }}
+        >
+          Continue as Guest
+        </button>
       </div>
     </motion.div>
   )

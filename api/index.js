@@ -180,6 +180,18 @@ app.post('/api/auth/login', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+app.get('/api/auth/me', async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) return res.status(401).json({ error: 'No token' });
+  const token = authHeader.split(' ')[1];
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const user = await db.getOne('SELECT id, name, email, phone, address FROM customers WHERE id = ?', [decoded.id]);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    res.json(user);
+  } catch (err) { res.status(401).json({ error: 'Invalid token' }); }
+});
+
 // ── CHAT API ──
 app.get('/api/chat/:email', async (req, res) => {
   try {
