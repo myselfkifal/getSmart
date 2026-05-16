@@ -2222,7 +2222,29 @@ export default function App() {
       <Toast toasts={toast.toasts} onDismiss={toast.dismiss} />
       <div style={{ height: '100%', overflowY: 'auto' }}>
         <AnimatePresence mode="wait">
-        {screen === 'login' && <LoginScreen toast={toast} onLogin={(data) => { setUser(data.user); setToken(data.token); setScreen('home'); }} />}
+        {settings?.is_maintenance === 'true' ? (
+          <motion.div 
+            key="maintenance"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            style={{ 
+              height: '100%', display: 'flex', flexDirection: 'column', 
+              alignItems: 'center', justifyContent: 'center', padding: '40px', 
+              textAlign: 'center', background: 'white' 
+            }}
+          >
+            <div style={{ fontSize: '64px', marginBottom: '24px' }}>🛠️</div>
+            <h2 style={{ fontSize: '28px', fontWeight: 800, marginBottom: '12px' }}>We'll be back soon!</h2>
+            <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6, fontSize: '15px' }}>
+              {settings?.promo_text || "We're currently performing some scheduled maintenance to improve your shopping experience. Please check back shortly!"}
+            </p>
+            <div style={{ marginTop: '40px', padding: '20px', borderRadius: '20px', background: 'var(--bg-secondary)', width: '100%' }}>
+              <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '4px' }}>Follow us for updates</div>
+              <div style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>@GetSmartStore</div>
+            </div>
+          </motion.div>
+        ) : (
+          <>
+          {screen === 'login' && <LoginScreen toast={toast} onLogin={(data) => { setUser(data.user); setToken(data.token); setScreen('home'); }} />}
         
         {screen === 'home' && (
           <HomeView 
@@ -2318,6 +2340,8 @@ export default function App() {
           />
         )}
 
+        </>
+        )}
         </AnimatePresence>
 
         <ChatOverlay 
