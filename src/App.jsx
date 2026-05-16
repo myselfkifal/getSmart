@@ -377,25 +377,39 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
       }}>
         <h1 style={{ fontSize: '22px', fontWeight: 800, background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>GetSmart</h1>
         <motion.div 
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.5 }}
+          initial={{ x: 100, y: -100, opacity: 0 }}
+          animate={{ x: 0, y: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.5 }}
           style={{ 
             position: 'absolute', 
-            right: '16px', 
-            top: '50%', 
-            transform: 'translateY(-50%)',
-            background: 'rgba(0, 122, 255, 0.1)',
-            color: 'var(--accent-primary)',
-            fontSize: '10px',
-            fontWeight: 800,
-            padding: '4px 10px',
-            borderRadius: '12px',
-            border: '1px solid rgba(0, 122, 255, 0.2)',
-            letterSpacing: '1px'
+            top: 0, 
+            right: 0, 
+            width: '100px',
+            height: '100px',
+            overflow: 'hidden',
+            zIndex: 100,
+            pointerEvents: 'none'
           }}
         >
-          BETA
+          <div style={{
+            position: 'absolute',
+            top: '20px',
+            right: '-30px',
+            width: '140px',
+            background: 'linear-gradient(45deg, #228b22, #32cd32)',
+            color: 'white',
+            textAlign: 'center',
+            lineHeight: '30px',
+            transform: 'rotate(45deg)',
+            fontSize: '11px',
+            fontWeight: 900,
+            letterSpacing: '1.5px',
+            boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+            textTransform: 'uppercase',
+            border: '1px solid rgba(255,255,255,0.1)'
+          }}>
+            Premium
+          </div>
         </motion.div>
       </header>
 
