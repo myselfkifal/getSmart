@@ -53,7 +53,7 @@ app.post('/api/products', async (req, res) => {
   const { name, category, price, old_price, discount, stock, sizes, description, image, video_url } = req.body;
   try {
     const { rows } = await db.query(
-      'INSERT INTO products (name, category, price, old_price, discount, stock, sizes, description, image, video_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO products (name, category, price, old_price, discount, stock, sizes, description, image, video_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *',
       [name, category || 'Men', price, old_price || price * 1.2, discount || '', stock || 0, sizes || '', description || '', image || '', video_url || '']
     );
     res.status(201).json(rows[0]);
@@ -103,16 +103,16 @@ app.post('/api/orders', async (req, res) => {
   try {
     let cust = await db.getOne('SELECT * FROM customers WHERE email = ?', [customer.email]);
     if (!cust) {
-      const { rows } = await db.query('INSERT INTO customers (name, email, phone, address) VALUES (?, ?, ?, ?)', [customer.name, customer.email, customer.phone || '', customer.address || '']);
+      const { rows } = await db.query('INSERT INTO customers (name, email, phone, address) VALUES (?, ?, ?, ?) RETURNING id', [customer.name, customer.email, customer.phone || '', customer.address || '']);
       cust = { id: rows[0].id };
     }
     const customerId = cust?.id;
-    const { rows: orderRows } = await db.query('INSERT INTO orders (customer_id, total, subtotal, shipping, status, payment_method) VALUES (?, ?, ?, ?, ?, ?)', [customerId, total, subtotal, shipping || 250, 'Processing', payment_method || 'Card']);
+    const { rows: orderRows } = await db.query('INSERT INTO orders (customer_id, total, subtotal, shipping, status, payment_method) VALUES (?, ?, ?, ?, ?, ?) RETURNING id', [customerId, total, subtotal, shipping || 250, 'Processing', payment_method || 'Card']);
     const orderId = orderRows[0]?.id;
 
     for (const item of items) {
-      await db.query('INSERT INTO order_items (order_id, product_id, quantity, size, price) VALUES (?, ?, ?, ?, ?)', [orderId, item.id || item.product_id, item.quantity || 1, item.selectedSize || item.size || '', item.price]);
-      await db.query('UPDATE products SET stock = MAX(stock - ?, 0) WHERE id = ?', [item.quantity || 1, item.id || item.product_id]);
+      await db.query('INSERT INTO order_items (order_id, product_id, quantity, size, price) VALUES (?, ?, ?, ?, ?) RETURNING id', [orderId, item.id || item.product_id, item.quantity || 1, item.selectedSize || item.size || '', item.price]);
+      await db.query('UPDATE products SET stock = GREATEST(stock - ?, 0) WHERE id = ?', [item.quantity || 1, item.id || item.product_id]);
     }
     res.status(201).json({ order_id: orderId, success: true });
   } catch (err) { 
@@ -149,7 +149,7 @@ app.get('/api/dashboard', async (req, res) => {
     
     stats.recent_orders = (await db.query('SELECT o.id, o.total, o.status, o.created_at, c.name as customer_name FROM orders o LEFT JOIN customers c ON o.customer_id = c.id ORDER BY o.created_at DESC LIMIT 5')).rows;
     stats.top_products = (await db.query('SELECT p.name, p.image, SUM(oi.quantity) as sold, SUM(oi.price * oi.quantity) as revenue FROM order_items oi JOIN products p ON oi.product_id = p.id GROUP BY p.id, p.name, p.image ORDER BY sold DESC LIMIT 5')).rows;
-    stats.sales_by_day = (await db.query("SELECT strftime('%d %b', created_at) as date, SUM(total) as total FROM orders WHERE created_at >= date('now', '-30 days') GROUP BY date ORDER BY created_at ASC")).rows;
+    stats.sales_by_day = (await db.query("SELECT TO_CHAR(created_at, 'DD Mon') as date, SUM(total) as total FROM orders WHERE created_at >= NOW() - INTERVAL '30 days' GROUP BY date, created_at ORDER BY created_at ASC")).rows;
     stats.sales_by_category = (await db.query('SELECT p.category, SUM(oi.price * oi.quantity) as revenue FROM order_items oi JOIN products p ON oi.product_id = p.id GROUP BY p.category')).rows;
     
     res.json(stats);
@@ -161,7 +161,7 @@ app.post('/api/auth/register', async (req, res) => {
   const { name, email, password, phone, address } = req.body;
   try {
     const hash = await bcrypt.hash(password, 10);
-    const { rows } = await db.query('INSERT INTO customers (name, email, password_hash, phone, address) VALUES (?, ?, ?, ?, ?)', [name, email, hash, phone || '', address || '']);
+    const { rows } = await db.query('INSERT INTO customers (name, email, password_hash, phone, address) VALUES (?, ?, ?, ?, ?) RETURNING id', [name, email, hash, phone || '', address || '']);
     const user = { id: rows[0].id, name, email };
     const token = jwt.sign(user, JWT_SECRET, { expiresIn: '7d' });
     res.status(201).json({ user, token });
@@ -189,7 +189,7 @@ app.get('/api/chat/:email', async (req, res) => {
 app.post('/api/chat', async (req, res) => {
   const { user_email, message, sender } = req.body;
   try {
-    const { rows } = await db.query('INSERT INTO chat_messages (user_email, message, sender) VALUES (?, ?, ?)', [user_email, message, sender]);
+    const { rows } = await db.query('INSERT INTO chat_messages (user_email, message, sender) VALUES (?, ?, ?) RETURNING id', [user_email, message, sender]);
     res.status(201).json({ id: rows[0].id, success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });

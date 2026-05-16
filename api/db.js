@@ -111,7 +111,10 @@ export const initDB = async () => {
 export const query = async (text, params = []) => {
   const client = await pool.connect();
   try {
-    const result = await client.query(text, params);
+    // Convert SQLite '?' to Postgres '$1, $2...'
+    let index = 1;
+    const pgText = text.replace(/\?/g, () => `$${index++}`);
+    const result = await client.query(pgText, params);
     return { rows: result.rows, rowCount: result.rowCount };
   } finally {
     client.release();
