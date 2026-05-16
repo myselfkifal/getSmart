@@ -1515,6 +1515,20 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, 
     }
   }
 
+  // Fetch live orders from server
+  useEffect(() => {
+    if (user?.email) {
+      setLoading(true)
+      fetch(`${API_URL}/orders?email=${user.email}`)
+        .then(r => r.json())
+        .then(data => {
+          if (Array.isArray(data)) setOrders(data)
+        })
+        .catch(err => console.error('Failed to sync orders:', err))
+        .finally(() => setLoading(false))
+    }
+  }, [user?.email])
+
   // Unified orders from App state
 
   const statusSteps = ['Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered']
