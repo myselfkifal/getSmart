@@ -304,34 +304,25 @@ const LoginScreen = ({ onLogin, toast }) => {
   )
 }
 
-const CountdownTimer = () => {
-  const [timeLeft, setTimeLeft] = useState({
-    hrs: 12,
-    min: 45,
-    sec: 30
-  })
+const CountdownTimer = ({ endDate }) => {
+  const [timeLeft, setTimeLeft] = useState({ hrs: 0, min: 0, sec: 0 })
 
   useEffect(() => {
+    const target = endDate ? new Date(endDate).getTime() : new Date().getTime() + (12 * 3600 * 1000);
     const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        let { hrs, min, sec } = prev
-        if (sec > 0) sec--
-        else {
-          sec = 59
-          if (min > 0) min--
-          else {
-            min = 59
-            if (hrs > 0) hrs--
-            else {
-              hrs = 12 // Reset cycle for demo
-            }
-          }
-        }
-        return { hrs, min, sec }
-      })
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [])
+      const now = new Date().getTime();
+      const diff = target - now;
+      if (diff <= 0) {
+        setTimeLeft({ hrs: 0, min: 0, sec: 0 });
+        return;
+      }
+      const hrs = Math.floor((diff / (1000 * 60 * 60)));
+      const min = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const sec = Math.floor((diff % (1000 * 60)) / 1000);
+      setTimeLeft({ hrs, min, sec });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [endDate]);
 
   return (
     <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
@@ -361,7 +352,7 @@ const CountdownTimer = () => {
   )
 }
 
-const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], priceFilter, setPriceFilter }) => (
+const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], priceFilter, setPriceFilter, settings }) => (
   <motion.div 
     initial={{ opacity: 0, x: 20 }} 
     animate={{ opacity: 1, x: 0 }} 
@@ -370,7 +361,7 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
     style={{ padding: '0 0 160px 0' }}
   >
     <div style={{ background: 'var(--accent-primary)', color: 'white', padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: 700, letterSpacing: '0.5px' }}>
-      🎉 FREE SHIPPING ON ALL ORDERS OVER RS. 5,000
+      {settings?.promo_text || '🎉 FREE SHIPPING ON ALL ORDERS OVER RS. 5,000'}
     </div>
       <header style={{ 
         padding: '24px', 
@@ -436,7 +427,7 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
               <span style={{ background: 'var(--accent-primary)', color: 'white', fontSize: '10px', fontWeight: 800, padding: '4px 8px', borderRadius: '20px', textTransform: 'uppercase' }}>Flash Sale</span>
             </div>
             <h2 style={{ fontSize: '28px', fontWeight: 800, color: 'white', lineHeight: 1.1 }}>Exclusive Mid-Season <br/> Collections</h2>
-            <CountdownTimer />
+            <CountdownTimer endDate={settings?.flash_sale_end} />
           </div>
         </div>
 
@@ -1986,6 +1977,7 @@ export default function App() {
   const [products, setProducts] = useState([])
   const [priceFilter, setPriceFilter] = useState(null)
   const [sortOrder, setSortOrder] = useState('newest')
+  const [settings, setSettings] = useState(null)
   const { toasts, show: showToast, dismiss: dismissToast } = useToast()
 
   const toast = { toasts, show: showToast, dismiss: dismissToast }
@@ -2023,6 +2015,11 @@ export default function App() {
         console.log('API not available, using local data');
         setProducts(PRODUCTS_DATA);
       });
+
+    fetch(`${API_URL}/settings`)
+      .then(r => r.json())
+      .then(data => setSettings(data))
+      .catch(() => {});
   }, [])
 
   useEffect(() => { localStorage.setItem('gs_token', token || '') }, [token])
@@ -2238,6 +2235,7 @@ export default function App() {
             products={filteredProducts}
             priceFilter={priceFilter}
             setPriceFilter={setPriceFilter}
+            settings={settings}
           />
         )}
 

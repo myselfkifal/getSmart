@@ -232,5 +232,25 @@ app.post('/api/admin/login', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ── SETTINGS API ──
+app.get('/api/settings', async (req, res) => {
+  try {
+    const { rows } = await db.query('SELECT * FROM settings');
+    const settings = {};
+    rows.forEach(r => settings[r.key] = r.value);
+    res.json(settings);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/settings', async (req, res) => {
+  const settings = req.body; // { key: value }
+  try {
+    for (const [key, value] of Object.entries(settings)) {
+      await db.query('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [key, String(value)]);
+    }
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
 export default app;

@@ -79,6 +79,11 @@ export const initDB = async () => {
         username TEXT UNIQUE NOT NULL,
         password TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
     `);
 
     // Ensure admin credentials match user's request
@@ -102,6 +107,15 @@ export const initDB = async () => {
       await pool.query(insertProduct, ['Cotton Hoodie', 'Kids', 1999, 2999, '30%', 40, 'XS,S,M,L', 'Comfortable cotton hoodie for kids.', 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80&w=400']);
       await pool.query(insertProduct, ['Tech Jacket', 'Men', 8999, 12000, '20%', 15, 'S,M,L,XL', 'Premium tech jacket with water resistance.', 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?q=80&w=400']);
       console.log('✅ Seeded products');
+    }
+
+    // Seed settings if empty
+    const settingsRes = await pool.query('SELECT COUNT(*) as count FROM settings');
+    if (parseInt(settingsRes.rows[0].count) === 0) {
+      await pool.query("INSERT INTO settings (key, value) VALUES ('promo_text', '🎉 FREE SHIPPING ON ALL ORDERS OVER RS. 5,000')");
+      await pool.query("INSERT INTO settings (key, value) VALUES ('flash_sale_end', '2026-12-31T23:59:59')");
+      await pool.query("INSERT INTO settings (key, value) VALUES ('is_maintenance', 'false')");
+      console.log('✅ Seeded site settings');
     }
 
     console.log('✅ Database initialized');

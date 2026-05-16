@@ -62,7 +62,7 @@ document.getElementById('menu-toggle').addEventListener('click', () => {
 // ═══════════════════════════════════════════
 async function loadPage(page) {
   currentPage = page;
-  const titles = { dashboard: 'Dashboard', products: 'Products', orders: 'Orders', customers: 'Customers', messages: 'Messages' };
+  const titles = { dashboard: 'Dashboard', products: 'Products', orders: 'Orders', customers: 'Customers', messages: 'Messages', settings: 'Site Settings' };
   document.getElementById('page-title').textContent = titles[page] || page;
 
   switch (page) {
@@ -71,6 +71,7 @@ async function loadPage(page) {
     case 'orders': return renderOrders();
     case 'customers': return renderCustomers();
     case 'messages': return renderMessages();
+    case 'settings': return renderSettings();
   }
 }
 
@@ -706,4 +707,60 @@ async function sendAdminMessage() {
     `).join('');
     msgList.scrollTop = msgList.scrollHeight;
   }
+}
+// ═══════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════
+async function renderSettings() {
+  const settings = await fetch(`${API}/settings`).then(r => r.json());
+  const content = document.getElementById('page-content');
+
+  content.innerHTML = `
+    <div class="card" style="max-width: 600px;">
+      <div class="card-header"><h3>Site-wide Settings</h3></div>
+      <div class="card-body" style="padding: 24px;">
+        <form id="settings-form">
+          <div class="form-group">
+            <label>Promo Bar Text (Top of site)</label>
+            <input type="text" id="s-promo-text" value="${settings.promo_text || ''}" placeholder="e.g. 🎉 FREE SHIPPING OVER RS. 5,000">
+          </div>
+          
+          <div class="form-group">
+            <label>Flash Sale End Date & Time</label>
+            <input type="datetime-local" id="s-flash-end" value="${(settings.flash_sale_end || '').substring(0, 16)}">
+            <small style="color:var(--text-muted);display:block;margin-top:4px;">When this time passes, the sale timer will hide or reset.</small>
+          </div>
+
+          <div class="form-group">
+            <label>Maintenance Mode</label>
+            <select id="s-maintenance">
+              <option value="false" ${settings.is_maintenance === 'false' ? 'selected' : ''}>Off (Live)</option>
+              <option value="true" ${settings.is_maintenance === 'true' ? 'selected' : ''}>On (Site Offline)</option>
+            </select>
+          </div>
+
+          <div style="margin-top: 32px;">
+            <button type="submit" class="btn-primary-full">Save Settings</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('settings-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = {
+      promo_text: document.getElementById('s-promo-text').value,
+      flash_sale_end: document.getElementById('s-flash-end').value,
+      is_maintenance: document.getElementById('s-maintenance').value
+    };
+
+    const res = await fetch(`${API}/settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    
+    if (res.ok) alert('Settings saved successfully!');
+  });
 }
