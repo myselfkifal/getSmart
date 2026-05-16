@@ -296,12 +296,40 @@ const LoginScreen = ({ onLogin, toast }) => {
 }
 
 const CountdownTimer = () => {
+  const [timeLeft, setTimeLeft] = useState({
+    hrs: 12,
+    min: 45,
+    sec: 30
+  })
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(prev => {
+        let { hrs, min, sec } = prev
+        if (sec > 0) sec--
+        else {
+          sec = 59
+          if (min > 0) min--
+          else {
+            min = 59
+            if (hrs > 0) hrs--
+            else {
+              hrs = 12 // Reset cycle for demo
+            }
+          }
+        }
+        return { hrs, min, sec }
+      })
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
   return (
     <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
       {[
-        { val: '12', label: 'HRS' },
-        { val: '45', label: 'MIN' },
-        { val: '30', label: 'SEC' }
+        { val: String(timeLeft.hrs).padStart(2, '0'), label: 'HRS' },
+        { val: String(timeLeft.min).padStart(2, '0'), label: 'MIN' },
+        { val: String(timeLeft.sec).padStart(2, '0'), label: 'SEC' }
       ].map((t, i) => (
         <div key={i} style={{ textAlign: 'center' }}>
           <div style={{ 
