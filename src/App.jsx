@@ -306,47 +306,70 @@ const LoginScreen = ({ onLogin, toast }) => {
 }
 
 const CountdownTimer = ({ endDate }) => {
-  const [timeLeft, setTimeLeft] = useState({ hrs: 0, min: 0, sec: 0 })
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hrs: 0, min: 0, sec: 0, totalSec: 0 })
 
   useEffect(() => {
-    const target = endDate ? new Date(endDate).getTime() : new Date().getTime() + (12 * 3600 * 1000);
-    const timer = setInterval(() => {
-      const now = new Date().getTime();
-      const diff = target - now;
+    const target = endDate ? new Date(endDate).getTime() : new Date().getTime() + (5 * 24 * 3600 * 1000)
+    const calc = () => {
+      const now = new Date().getTime()
+      const diff = target - now
       if (diff <= 0) {
-        setTimeLeft({ hrs: 0, min: 0, sec: 0 });
-        return;
+        setTimeLeft({ days: 0, hrs: 0, min: 0, sec: 0, totalSec: 0 })
+        return
       }
-      const hrs = Math.floor((diff / (1000 * 60 * 60)));
-      const min = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      const sec = Math.floor((diff % (1000 * 60)) / 1000);
-      setTimeLeft({ hrs, min, sec });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [endDate]);
+      const totalSec = Math.floor(diff / 1000)
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+      const hrs  = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+      const min  = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+      const sec  = Math.floor((diff % (1000 * 60)) / 1000)
+      setTimeLeft({ days, hrs, min, sec, totalSec })
+    }
+    calc()
+    const timer = setInterval(calc, 1000)
+    return () => clearInterval(timer)
+  }, [endDate])
 
-  return (
-    <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-      {[
+  // Under 24 h → show HRS / MIN / SEC  |  Over 24 h → show DAYS / HRS / MIN
+  const isNear   = timeLeft.days === 0          // < 24 hours left
+  const isUrgent = isNear && timeLeft.hrs < 6   // < 6 hours — pulse red
+
+  const segments = isNear
+    ? [
         { val: String(timeLeft.hrs).padStart(2, '0'), label: 'HRS' },
         { val: String(timeLeft.min).padStart(2, '0'), label: 'MIN' },
-        { val: String(timeLeft.sec).padStart(2, '0'), label: 'SEC' }
-      ].map((t, i) => (
+        { val: String(timeLeft.sec).padStart(2, '0'), label: 'SEC' },
+      ]
+    : [
+        { val: String(timeLeft.days).padStart(2, '0'), label: 'DAYS' },
+        { val: String(timeLeft.hrs).padStart(2, '0'), label: 'HRS' },
+        { val: String(timeLeft.min).padStart(2, '0'), label: 'MIN' },
+      ]
+
+  return (
+    <div style={{ display: 'flex', gap: '8px', marginTop: '12px', alignItems: 'center' }}>
+      {/* Label changes based on proximity */}
+      <span style={{ fontSize: '10px', fontWeight: 700, color: 'rgba(255,255,255,0.7)', marginRight: '2px', letterSpacing: '0.5px' }}>
+        {isUrgent ? '🔥 ENDS IN' : isNear ? '⏰ ENDS IN' : '📅 ENDS IN'}
+      </span>
+      {segments.map((t, i) => (
         <div key={i} style={{ textAlign: 'center' }}>
-          <div style={{ 
-            background: 'rgba(255,255,255,0.2)', 
-            backdropFilter: 'blur(10px)', 
-            padding: '6px 8px', 
-            borderRadius: '8px', 
-            fontSize: '14px', 
+          <div style={{
+            background: isUrgent ? 'rgba(255,59,48,0.35)' : 'rgba(255,255,255,0.2)',
+            backdropFilter: 'blur(10px)',
+            padding: '6px 8px',
+            borderRadius: '8px',
+            fontSize: '14px',
             fontWeight: 800,
             minWidth: '34px',
             color: 'white',
-            border: '1px solid rgba(255,255,255,0.1)'
+            border: isUrgent ? '1px solid rgba(255,59,48,0.5)' : '1px solid rgba(255,255,255,0.1)',
+            animation: isUrgent ? 'pulse 1s ease-in-out infinite' : 'none'
           }}>
             {t.val}
           </div>
-          <div style={{ fontSize: '8px', fontWeight: 700, marginTop: '4px', opacity: 0.8, color: 'white' }}>{t.label}</div>
+          <div style={{ fontSize: '8px', fontWeight: 700, marginTop: '4px', opacity: 0.8, color: 'white' }}>
+            {t.label}
+          </div>
         </div>
       ))}
     </div>
