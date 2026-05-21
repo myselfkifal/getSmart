@@ -1431,73 +1431,261 @@ const ConfirmedView = ({ orderDetails, shippingInfo, onContinueShopping, onTrack
   </motion.div>
 )
 
+const BOT_MESSAGES = [
+  { delay: 600,  text: "👋 Hello! Welcome to GetSmart Support. How can I help you today?" },
+  { delay: 1800, text: "We're here to assist with orders, returns, sizing, and anything else you need 😊" },
+  { delay: 3200, text: "Feel free to ask your question below, or pick one of the quick options:" },
+]
+
+const QUICK_REPLIES = [
+  "Track my order 📦",
+  "Return / Exchange 🔄",
+  "Sizing help 📏",
+  "Payment issue 💳",
+]
+
 const ChatOverlay = ({ isOpen, onClose, user, messages, onSendMessage }) => {
   const [input, setInput] = useState('')
+  const [localMessages, setLocalMessages] = useState([])
+  const [isTyping, setIsTyping] = useState(false)
+  const [greetingDone, setGreetingDone] = useState(false)
   const scrollRef = React.useRef(null)
 
+  // Auto-scroll whenever messages change
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-  }, [messages, isOpen])
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+    }
+  }, [localMessages, isTyping, isOpen])
+
+  // Show greeting messages sequentially when chat opens
+  useEffect(() => {
+    if (!isOpen || greetingDone) return
+    setLocalMessages([])
+    setGreetingDone(true)
+
+    BOT_MESSAGES.forEach(({ delay, text }, idx) => {
+      // Show typing indicator just before each message
+      setTimeout(() => setIsTyping(true), delay - 500 < 0 ? 0 : delay - 500)
+      setTimeout(() => {
+        setIsTyping(false)
+        setLocalMessages(prev => [...prev, {
+          sender: 'support',
+          message: text,
+          timestamp: new Date().toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' })
+        }])
+      }, delay)
+    })
+  }, [isOpen])
+
+  // Merge server messages with local ones (server messages come after greeting)
+  const allMessages = [
+    ...localMessages,
+    ...messages.map(m => ({ ...m, timestamp: m.timestamp ? new Date(m.timestamp).toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' }) : '' }))
+  ]
+
+  const handleSend = (text) => {
+    const trimmed = text.trim()
+    if (!trimmed) return
+    onSendMessage(trimmed)
+    setInput('')
+  }
+
+  const handleQuickReply = (text) => {
+    // Add customer message locally for instant feedback
+    setLocalMessages(prev => [...prev, {
+      sender: 'customer',
+      message: text,
+      timestamp: new Date().toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' })
+    }])
+    // Bot auto-reply after a short delay
+    setTimeout(() => setIsTyping(true), 400)
+    setTimeout(() => {
+      setIsTyping(false)
+      setLocalMessages(prev => [...prev, {
+        sender: 'support',
+        message: "Thanks for reaching out! Our team will get back to you shortly. In the meantime, you can also email us at support@getsmart.com 💌",
+        timestamp: new Date().toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' })
+      }])
+    }, 1600)
+  }
 
   if (!isOpen) return null
 
+  const userName = user?.name || user?.email?.split('@')[0] || 'there'
+
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 100 }} 
-      animate={{ opacity: 1, y: 0 }} 
-      exit={{ opacity: 0, y: 100 }}
-      style={{ 
-        position: 'fixed', bottom: '100px', right: '20px', 
-        width: '360px', height: '500px', background: 'white', borderRadius: '24px', 
-        boxShadow: '0 20px 50px rgba(0,0,0,0.2)', zIndex: 1000,
+    <motion.div
+      initial={{ opacity: 0, y: 60, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 60, scale: 0.95 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+      style={{
+        position: 'fixed', bottom: '100px', right: '20px',
+        width: 'min(360px, calc(100vw - 32px))',
+        height: '520px', background: 'white', borderRadius: '24px',
+        boxShadow: '0 24px 60px rgba(0,0,0,0.18)', zIndex: 1000,
         display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        border: '1px solid rgba(0,0,0,0.05)'
+        border: '1px solid rgba(0,0,0,0.06)'
       }}
     >
-      <div style={{ padding: '20px', background: 'var(--accent-gradient)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <MessageSquare size={20} />
-          <span style={{ fontWeight: 700 }}>Live Support</span>
+      {/* ── Header ── */}
+      <div style={{ padding: '16px 20px', background: 'var(--accent-gradient)', color: 'white' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {/* Agent avatar */}
+            <div style={{ position: 'relative' }}>
+              <div style={{
+                width: '40px', height: '40px', borderRadius: '50%',
+                background: 'rgba(255,255,255,0.25)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '18px', border: '2px solid rgba(255,255,255,0.4)'
+              }}>🧑‍💼</div>
+              {/* Online dot */}
+              <div style={{
+                position: 'absolute', bottom: '1px', right: '1px',
+                width: '10px', height: '10px', borderRadius: '50%',
+                background: '#4ade80', border: '2px solid white'
+              }} />
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '15px' }}>GetSmart Support</div>
+              <div style={{ fontSize: '11px', opacity: 0.85 }}>🟢 Online — typically replies instantly</div>
+            </div>
+          </div>
+          <button onClick={onClose} style={{ color: 'white', padding: '6px', borderRadius: '10px', background: 'rgba(255,255,255,0.15)' }}>
+            <X size={18} />
+          </button>
         </div>
-        <button onClick={onClose} style={{ color: 'white', padding: '5px' }}><X size={20} /></button>
       </div>
 
-      <div ref={scrollRef} style={{ flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px', background: '#f8f9fa' }}>
-        {messages.length === 0 ? (
-          <div style={{ textAlign: 'center', marginTop: '100px', color: '#999' }}>
-            <p>Hi! How can we help you today?</p>
-          </div>
-        ) : messages.map((m, i) => (
-          <div key={i} style={{ 
-            alignSelf: m.sender === 'customer' ? 'flex-end' : 'flex-start',
-            maxWidth: '80%',
-            padding: '12px 16px',
-            borderRadius: m.sender === 'customer' ? '18px 18px 2px 18px' : '18px 18px 18px 2px',
-            background: m.sender === 'customer' ? 'var(--accent-primary)' : 'white',
-            color: m.sender === 'customer' ? 'white' : 'var(--text-primary)',
-            fontSize: '14px',
-            boxShadow: '0 2px 5px rgba(0,0,0,0.05)',
-            position: 'relative'
-          }}>
-            {m.message}
-          </div>
+      {/* ── Greeting banner ── */}
+      <div style={{
+        padding: '10px 20px',
+        background: 'linear-gradient(135deg, #e8f4fd, #f0f7ff)',
+        borderBottom: '1px solid rgba(0,122,255,0.08)',
+        fontSize: '13px', color: '#1a6fbf', fontWeight: 600,
+        display: 'flex', alignItems: 'center', gap: '8px'
+      }}>
+        <span>👋</span>
+        <span>Hi {userName}! We usually reply within a few minutes.</span>
+      </div>
+
+      {/* ── Messages ── */}
+      <div
+        ref={scrollRef}
+        style={{
+          flex: 1, padding: '16px 16px 8px',
+          overflowY: 'auto', display: 'flex',
+          flexDirection: 'column', gap: '10px',
+          background: '#f6f8fa'
+        }}
+      >
+        {allMessages.map((m, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: m.sender === 'customer' ? 'flex-end' : 'flex-start',
+              gap: '3px'
+            }}
+          >
+            {m.sender !== 'customer' && (
+              <div style={{ fontSize: '11px', color: '#999', paddingLeft: '4px', fontWeight: 600 }}>Support</div>
+            )}
+            <div style={{
+              maxWidth: '82%',
+              padding: '10px 14px',
+              borderRadius: m.sender === 'customer' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+              background: m.sender === 'customer' ? 'var(--accent-primary)' : 'white',
+              color: m.sender === 'customer' ? 'white' : 'var(--text-primary)',
+              fontSize: '14px', lineHeight: 1.5,
+              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+            }}>
+              {m.message}
+            </div>
+            {m.timestamp && (
+              <div style={{ fontSize: '10px', color: '#bbb', paddingLeft: m.sender !== 'customer' ? '4px' : '0', paddingRight: m.sender === 'customer' ? '4px' : '0' }}>
+                {m.timestamp}
+              </div>
+            )}
+          </motion.div>
         ))}
+
+        {/* Typing indicator */}
+        {isTyping && (
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px' }}>
+            <div style={{ fontSize: '11px', color: '#999', paddingLeft: '4px', fontWeight: 600 }}>Support</div>
+            <div style={{
+              padding: '10px 16px', borderRadius: '18px 18px 18px 4px',
+              background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+              display: 'flex', gap: '5px', alignItems: 'center'
+            }}>
+              {[0, 1, 2].map(i => (
+                <motion.div
+                  key={i}
+                  animate={{ y: [0, -5, 0] }}
+                  transition={{ repeat: Infinity, duration: 0.7, delay: i * 0.18 }}
+                  style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--accent-primary)', opacity: 0.7 }}
+                />
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Quick-reply chips — shown after greeting finishes & no user messages yet */}
+        {greetingDone && !isTyping && allMessages.length >= BOT_MESSAGES.length && allMessages.filter(m => m.sender === 'customer').length === 0 && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
+            {QUICK_REPLIES.map(qr => (
+              <button
+                key={qr}
+                onClick={() => handleQuickReply(qr)}
+                style={{
+                  padding: '8px 14px', borderRadius: '20px',
+                  background: 'white', border: '1.5px solid var(--accent-primary)',
+                  color: 'var(--accent-primary)', fontSize: '12px', fontWeight: 700,
+                  cursor: 'pointer', boxShadow: '0 2px 6px rgba(0,122,255,0.1)',
+                  transition: 'all 0.15s'
+                }}
+                onMouseEnter={e => { e.target.style.background = 'var(--accent-primary)'; e.target.style.color = 'white' }}
+                onMouseLeave={e => { e.target.style.background = 'white'; e.target.style.color = 'var(--accent-primary)' }}
+              >
+                {qr}
+              </button>
+            ))}
+          </motion.div>
+        )}
       </div>
 
-      <div style={{ padding: '16px', borderTop: '1px solid #eee', display: 'flex', gap: '10px', background: 'white' }}>
-        <input 
-          placeholder="Type a message..." 
+      {/* ── Input bar ── */}
+      <div style={{ padding: '12px 16px', borderTop: '1px solid #eee', display: 'flex', gap: '10px', background: 'white', alignItems: 'center' }}>
+        <input
+          placeholder="Type a message..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyPress={(e) => e.key === 'Enter' && (onSendMessage(input), setInput(''))}
-          style={{ flex: 1, border: 'none', background: '#f0f2f5', padding: '12px 18px', borderRadius: '24px', fontSize: '14px' }}
+          onKeyPress={(e) => { if (e.key === 'Enter') handleSend(input) }}
+          style={{
+            flex: 1, border: 'none', background: '#f0f2f5',
+            padding: '11px 18px', borderRadius: '24px', fontSize: '14px',
+            outline: 'none'
+          }}
         />
-        <button 
-          onClick={() => { onSendMessage(input); setInput('') }}
-          style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--accent-primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        <motion.button
+          whileTap={{ scale: 0.9 }}
+          onClick={() => handleSend(input)}
+          style={{
+            width: '42px', height: '42px', borderRadius: '50%',
+            background: input.trim() ? 'var(--accent-primary)' : '#e0e0e0',
+            color: 'white', display: 'flex', alignItems: 'center',
+            justifyContent: 'center', transition: 'background 0.2s', flexShrink: 0
+          }}
         >
-          <Send size={18} />
-        </button>
+          <Send size={17} />
+        </motion.button>
       </div>
     </motion.div>
   )
