@@ -2701,7 +2701,11 @@ export default function App() {
       toast.show('Order placed (offline mode)', 'info')
       sendNotification('Order Received 📦', 'Your order has been placed successfully!')
     }
+    // Clear cart immediately in both state AND localStorage
+    // so the cart never shows stale items even on hard refresh
     setCart([])
+    localStorage.setItem('gs_cart', '[]')
+    setShippingInfo({ name: '', email: '', address: '', phone: '', paymentMethod: 'COD' })
     setScreen('confirmed')
   }
 
