@@ -1478,16 +1478,27 @@ const ChatOverlay = ({ isOpen, onClose, user, messages, onSendMessage }) => {
     })
   }, [isOpen])
 
-  // Merge server messages with local ones (server messages come after greeting)
+  // Merge server messages with local ones.
+  // Only pull support/admin replies from the server — customer messages
+  // are added to localMessages immediately in handleSend so they never
+  // disappear or duplicate when the poll overwrites chatMessages.
   const allMessages = [
     ...localMessages,
-    ...messages.map(m => ({ ...m, timestamp: m.timestamp ? new Date(m.timestamp).toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' }) : '' }))
+    ...messages
+      .filter(m => m.sender !== 'customer')
+      .map(m => ({ ...m, timestamp: m.timestamp ? new Date(m.timestamp).toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' }) : '' }))
   ]
 
   const handleSend = (text) => {
     const trimmed = text.trim()
     if (!trimmed) return
-    onSendMessage(trimmed)
+    // Add to local messages immediately — visible for both guests and logged-in users
+    setLocalMessages(prev => [...prev, {
+      sender: 'customer',
+      message: trimmed,
+      timestamp: new Date().toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit' })
+    }])
+    onSendMessage(trimmed) // posts to API if logged in
     setInput('')
   }
 
@@ -2280,21 +2291,21 @@ export default function App() {
   }, [chatOpen, user?.email])
 
   const handleSendMessage = async (msg) => {
-    if (!msg.trim() || !user?.email) return;
-    const newMsg = { user_email: user.email, message: msg, sender: 'customer' };
-    
-    // Optimistic update
-    setChatMessages(prev => [...prev, { ...newMsg, timestamp: new Date().toISOString() }]);
-
-    try {
-      await fetch(`${API_URL}/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newMsg)
-      });
-    } catch (err) {
-      toast.show('Failed to send message', 'error');
+    if (!msg.trim()) return;
+    // Guests can chat too — only post to API if logged in
+    if (user?.email) {
+      const newMsg = { user_email: user.email, message: msg, sender: 'customer' };
+      try {
+        await fetch(`${API_URL}/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newMsg)
+        });
+      } catch (err) {
+        toast.show('Failed to send message', 'error');
+      }
     }
+    // Note: message display is handled locally inside ChatOverlay
   }
 
   const handleAddReview = (productId, review) => {
