@@ -148,6 +148,17 @@ app.post('/api/orders', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// Cancel order — only allowed if still Processing
+app.patch('/api/orders/:id/cancel', async (req, res) => {
+  try {
+    const order = await db.getOne('SELECT * FROM orders WHERE id = $1', [req.params.id]);
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    if (order.status !== 'Processing') return res.status(400).json({ error: 'Only Processing orders can be cancelled' });
+    await db.query("UPDATE orders SET status = 'Cancelled' WHERE id = $1", [req.params.id]);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 // ── CUSTOMERS API ──
 app.get('/api/customers', async (req, res) => {
   try {

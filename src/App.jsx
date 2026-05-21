@@ -1,9 +1,10 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react'
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Home, Search, ShoppingBag, User, Star, Plus, X, Heart, 
   ChevronRight, Settings, CreditCard, Package, LogOut, Mail, Lock, CheckCircle, Upload,
-  AlertCircle, Truck, Clock, MapPin, MessageSquare, Send, Phone, PlayCircle
+  AlertCircle, Truck, Clock, MapPin, MessageSquare, Send, Phone, PlayCircle,
+  Share2, ZoomIn, Ruler, Eye, Bell, XCircle
 } from 'lucide-react'
 
 const API_URL = '/api'
@@ -352,7 +353,7 @@ const CountdownTimer = ({ endDate }) => {
   )
 }
 
-const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], priceFilter, setPriceFilter, settings }) => (
+const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], priceFilter, setPriceFilter, settings, recentlyViewed = [] }) => (
   <motion.div 
     initial={{ opacity: 0, x: 20 }} 
     animate={{ opacity: 1, x: 0 }} 
@@ -570,6 +571,24 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
         )) : <p>Loading products...</p>}
       </div>
 
+      {/* Recently Viewed */}
+      {recentlyViewed.length > 0 && (
+        <div style={{ marginBottom: '40px' }}>
+          <div className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Eye size={16} color="var(--accent-primary)" /> Recently Viewed
+          </div>
+          <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '10px', padding: '0 0 10px 0' }} className="no-scrollbar">
+            {recentlyViewed.slice(0, 8).map(p => (
+              <div key={p.id} onClick={() => onProductSelect(p)} style={{ minWidth: '110px', cursor: 'pointer', flexShrink: 0 }}>
+                <img src={p.image} style={{ width: '110px', height: '138px', objectFit: 'cover', borderRadius: '14px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }} alt={p.name} />
+                <div style={{ fontSize: '12px', fontWeight: 600, marginTop: '6px', color: 'var(--text-primary)', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '110px' }}>{p.name}</div>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-primary)' }}>Rs. {p.price}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Newsletter Section */}
       <div style={{ 
         background: 'var(--bg-secondary)', 
@@ -751,7 +770,112 @@ const CategoryView = ({ name, products = [], onProductSelect, onBack, wishlist =
   </motion.div>
 )
 
-const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, onAddToCart, wishlist = [], onProductSelect, productReviews = [], onAddReview, products = [] }) => {
+// ── Size Guide Modal ──
+const SizeGuideModal = ({ onClose }) => {
+  const sizes = [
+    { size: 'XS', chest: '32–34"', waist: '26–28"', hip: '34–36"' },
+    { size: 'S',  chest: '34–36"', waist: '28–30"', hip: '36–38"' },
+    { size: 'M',  chest: '38–40"', waist: '32–34"', hip: '40–42"' },
+    { size: 'L',  chest: '42–44"', waist: '36–38"', hip: '44–46"' },
+    { size: 'XL', chest: '46–48"', waist: '40–42"', hip: '48–50"' },
+    { size: 'XXL',chest: '50–52"', waist: '44–46"', hip: '52–54"' },
+  ]
+  return (
+    <motion.div
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      onClick={onClose}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 2000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', backdropFilter: 'blur(4px)' }}
+    >
+      <motion.div
+        initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+        onClick={e => e.stopPropagation()}
+        style={{ background: 'white', borderRadius: '28px 28px 0 0', width: '100%', maxWidth: '480px', padding: '32px 24px 48px', maxHeight: '90vh', overflowY: 'auto' }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Ruler size={22} color="var(--accent-primary)" />
+            <h2 style={{ fontSize: '20px', fontWeight: 800 }}>Size Guide</h2>
+          </div>
+          <button onClick={onClose} style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <X size={18} />
+          </button>
+        </div>
+        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px', lineHeight: 1.6 }}>
+          All measurements are in inches. For the best fit, measure your body and compare with the chart below.
+        </p>
+        <div style={{ borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(0,0,0,0.07)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', background: 'var(--accent-primary)', color: 'white', padding: '12px 16px', fontWeight: 700, fontSize: '13px' }}>
+            <span>Size</span><span>Chest</span><span>Waist</span><span>Hip</span>
+          </div>
+          {sizes.map((row, i) => (
+            <div key={row.size} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', padding: '12px 16px', fontSize: '13px', background: i % 2 === 0 ? 'white' : '#f9f9f9', borderTop: '1px solid rgba(0,0,0,0.04)' }}>
+              <span style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>{row.size}</span>
+              <span>{row.chest}</span><span>{row.waist}</span><span>{row.hip}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: '20px', padding: '16px', background: 'rgba(0,122,255,0.05)', borderRadius: '16px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+          💡 <strong>Tip:</strong> If you're between sizes, we recommend sizing up for a more relaxed fit.
+        </div>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+// ── Image Zoom Modal ──
+const ImageZoomModal = ({ src, onClose }) => {
+  const [scale, setScale] = useState(1)
+  const [pos, setPos] = useState({ x: 0, y: 0 })
+  const dragStart = useRef(null)
+  const imgRef = useRef(null)
+
+  const handleWheel = (e) => {
+    e.preventDefault()
+    setScale(s => Math.min(4, Math.max(1, s - e.deltaY * 0.005)))
+  }
+  const handleMouseDown = (e) => { dragStart.current = { x: e.clientX - pos.x, y: e.clientY - pos.y } }
+  const handleMouseMove = (e) => {
+    if (!dragStart.current) return
+    setPos({ x: e.clientX - dragStart.current.x, y: e.clientY - dragStart.current.y })
+  }
+  const handleMouseUp = () => { dragStart.current = null }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.95)', zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+      onWheel={handleWheel}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseUp}
+    >
+      <button onClick={onClose} style={{ position: 'absolute', top: '20px', right: '20px', zIndex: 10, background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', cursor: 'pointer', backdropFilter: 'blur(10px)' }}>
+        <X size={22} />
+      </button>
+      <div style={{ position: 'absolute', bottom: '24px', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '12px', zIndex: 10 }}>
+        <button onClick={() => setScale(s => Math.max(1, s - 0.5))} style={{ padding: '8px 18px', borderRadius: '20px', background: 'rgba(255,255,255,0.2)', color: 'white', fontWeight: 700, border: 'none', backdropFilter: 'blur(10px)', cursor: 'pointer' }}>−</button>
+        <span style={{ color: 'rgba(255,255,255,0.7)', lineHeight: '36px', fontSize: '13px' }}>{Math.round(scale * 100)}%</span>
+        <button onClick={() => setScale(s => Math.min(4, s + 0.5))} style={{ padding: '8px 18px', borderRadius: '20px', background: 'rgba(255,255,255,0.2)', color: 'white', fontWeight: 700, border: 'none', backdropFilter: 'blur(10px)', cursor: 'pointer' }}>+</button>
+      </div>
+      <img
+        ref={imgRef}
+        src={src}
+        alt="Zoomed"
+        onMouseDown={handleMouseDown}
+        style={{
+          maxWidth: '100%', maxHeight: '100%',
+          transform: `scale(${scale}) translate(${pos.x / scale}px, ${pos.y / scale}px)`,
+          transition: dragStart.current ? 'none' : 'transform 0.2s ease',
+          cursor: scale > 1 ? 'grab' : 'zoom-in',
+          userSelect: 'none'
+        }}
+      />
+    </motion.div>
+  )
+}
+
+const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, onAddToCart, wishlist = [], onProductSelect, productReviews = [], onAddReview, products = [], recentlyViewed = [], onShare }) => {
   const sizes = useMemo(() => {
     if (product.sizes && typeof product.sizes === 'string') {
       return product.sizes.split(',').map(s => s.trim()).filter(Boolean)
@@ -764,6 +888,8 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
   const [note, setNote] = useState('')
   const [reviewText, setReviewText] = useState('')
   const [reviewRating, setReviewRating] = useState(5)
+  const [zoomOpen, setZoomOpen] = useState(false)
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false)
 
   // Update selected size if product changes
   useEffect(() => {
@@ -785,6 +911,14 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ paddingBottom: '160px' }} className="detail-layout">
+      {/* Modals */}
+      <AnimatePresence>
+        {zoomOpen && <ImageZoomModal src={product.gallery?.[activeImage] || product.image} onClose={() => setZoomOpen(false)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {sizeGuideOpen && <SizeGuideModal onClose={() => setSizeGuideOpen(false)} />}
+      </AnimatePresence>
+
       <div className="detail-image-section" style={{ position: 'relative' }}>
         <AnimatePresence mode="wait">
           <motion.img 
@@ -793,10 +927,15 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             src={product.gallery?.[activeImage] || product.image} 
-            style={{ width: '100%', aspectRatio: '1/1.1', objectFit: 'cover', borderRadius: '0 0 30px 30px' }} 
-            alt={product.name} 
+            style={{ width: '100%', aspectRatio: '1/1.1', objectFit: 'cover', borderRadius: '0 0 30px 30px', cursor: 'zoom-in' }} 
+            alt={product.name}
+            onClick={() => setZoomOpen(true)}
           />
         </AnimatePresence>
+        {/* Zoom hint */}
+        <div style={{ position: 'absolute', bottom: '55px', right: '16px', background: 'rgba(0,0,0,0.5)', color: 'white', borderRadius: '12px', padding: '6px 10px', fontSize: '11px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px', backdropFilter: 'blur(6px)', pointerEvents: 'none' }}>
+          <ZoomIn size={12} /> Tap to zoom
+        </div>
         
         {/* Image Dots */}
         {product.gallery && (
@@ -853,6 +992,17 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
           >
             <Heart size={22} fill={isWishlisted ? 'var(--danger)' : 'none'} />
           </button>
+          <button
+            onClick={() => onShare(product)}
+            style={{
+              width: '44px', height: '44px', borderRadius: '14px',
+              background: 'rgba(255,255,255,0.8)', backdropFilter: 'blur(10px)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '0 4px 15px rgba(0,0,0,0.1)', color: '#000'
+            }}
+          >
+            <Share2 size={20} />
+          </button>
         </div>
       </div>
 
@@ -885,7 +1035,9 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
         <div style={{ marginBottom: '32px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <h3 style={{ fontSize: '16px', fontWeight: 700 }}>Select Size</h3>
-            <button style={{ fontSize: '13px', color: 'var(--accent-primary)', fontWeight: 600 }}>Size Guide</button>
+            <button onClick={() => setSizeGuideOpen(true)} style={{ fontSize: '13px', color: 'var(--accent-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <Ruler size={14} /> Size Guide
+            </button>
           </div>
           <div style={{ display: 'flex', gap: '12px' }}>
             {sizes.map(size => (
@@ -1018,6 +1170,24 @@ const ProductDetailView = ({ product, isWishlisted, onToggleWishlist, onBack, on
             )) : <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '14px' }}>No reviews yet. Be the first to review!</p>}
           </div>
         </div>
+
+        {/* Recently Viewed */}
+        {recentlyViewed.filter(p => p.id !== product.id).length > 0 && (
+          <div style={{ marginBottom: '40px' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Eye size={18} color="var(--accent-primary)" /> Recently Viewed
+            </h3>
+            <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '10px' }} className="no-scrollbar">
+              {recentlyViewed.filter(p => p.id !== product.id).slice(0, 6).map(rp => (
+                <div key={rp.id} onClick={() => { onProductSelect(rp); setActiveImage(0) }} style={{ minWidth: '120px', cursor: 'pointer' }}>
+                  <img src={rp.image} style={{ width: '120px', height: '150px', objectFit: 'cover', borderRadius: '14px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }} alt={rp.name} />
+                  <div style={{ fontSize: '12px', fontWeight: 600, marginTop: '6px', color: 'var(--text-primary)', lineHeight: 1.2 }}>{rp.name}</div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-primary)' }}>Rs. {rp.price}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Related Products */}
         <div style={{ marginBottom: '40px' }}>
@@ -1706,6 +1876,28 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, 
   const [expandedOrder, setExpandedOrder] = useState(null)
   const [loading, setLoading] = useState(false)
   const [sendingEmail, setSendingEmail] = useState(false)
+  const [cancellingId, setCancellingId] = useState(null)
+
+  const handleCancelOrder = async (orderId) => {
+    if (!window.confirm('Are you sure you want to cancel this order?')) return
+    setCancellingId(orderId)
+    try {
+      const res = await fetch(`${API_URL}/orders/${orderId}/cancel`, { method: 'PATCH' })
+      if (res.ok) {
+        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'Cancelled' } : o))
+        toast.show('Order cancelled successfully', 'success')
+      } else {
+        const d = await res.json()
+        toast.show(d.error || 'Could not cancel order', 'error')
+      }
+    } catch {
+      // Offline fallback — update locally
+      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'Cancelled' } : o))
+      toast.show('Order cancelled', 'success')
+    } finally {
+      setCancellingId(null)
+    }
+  }
 
   const handleEmailSupport = async () => {
     setSendingEmail(true)
@@ -1885,6 +2077,26 @@ const ProfileView = ({ user, onBack, onLogout, onAdminClick, onChatOpen, toast, 
                         </div>
                       ))}
                     </div>
+
+                    {/* Cancel Order Button */}
+                    {order.status === 'Processing' && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleCancelOrder(order.id) }}
+                        disabled={cancellingId === order.id}
+                        style={{
+                          marginTop: '16px', width: '100%', padding: '12px',
+                          borderRadius: '14px', background: 'rgba(239,68,68,0.07)',
+                          color: '#ef4444', fontWeight: 700, fontSize: '14px',
+                          border: '1px solid rgba(239,68,68,0.2)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                          opacity: cancellingId === order.id ? 0.6 : 1,
+                          cursor: cancellingId === order.id ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        <XCircle size={16} />
+                        {cancellingId === order.id ? 'Cancelling...' : 'Cancel Order'}
+                      </button>
+                    )}
                   </div>
                 </motion.div>
               )}
@@ -2205,6 +2417,7 @@ export default function App() {
   const [cart, setCart] = useState(JSON.parse(localStorage.getItem('gs_cart') || '[]'))
   const [wishlist, setWishlist] = useState(JSON.parse(localStorage.getItem('gs_wishlist') || '[]'))
   const [orders, setOrders] = useState(JSON.parse(localStorage.getItem('gs_orders') || '[]'))
+  const [recentlyViewed, setRecentlyViewed] = useState(JSON.parse(localStorage.getItem('gs_recently_viewed') || '[]'))
   const [products, setProducts] = useState([])
   const [priceFilter, setPriceFilter] = useState(null)
   const [sortOrder, setSortOrder] = useState('newest')
@@ -2257,6 +2470,48 @@ export default function App() {
   useEffect(() => { localStorage.setItem('gs_cart', JSON.stringify(cart)) }, [cart])
   useEffect(() => { localStorage.setItem('gs_wishlist', JSON.stringify(wishlist)) }, [wishlist])
   useEffect(() => { localStorage.setItem('gs_orders', JSON.stringify(orders)) }, [orders])
+  useEffect(() => { localStorage.setItem('gs_recently_viewed', JSON.stringify(recentlyViewed)) }, [recentlyViewed])
+
+  // ── Push Notification helper ──
+  const sendNotification = useCallback((title, body, icon = '🛍️') => {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '/favicon.ico' })
+    }
+  }, [])
+
+  // Request permission once on app load
+  useEffect(() => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission()
+    }
+  }, [])
+
+  // ── Track Recently Viewed ──
+  const handleSelectProduct = useCallback((product) => {
+    setSelectedProduct(product)
+    setRecentlyViewed(prev => {
+      const filtered = prev.filter(p => p.id !== product.id)
+      return [product, ...filtered].slice(0, 10)
+    })
+    setScreen('detail')
+  }, [])
+
+  // ── Share Product ──
+  const handleShare = useCallback(async (product) => {
+    const url = `${window.location.origin}?product=${product.id}`
+    const shareData = {
+      title: `Check out ${product.name} on GetSmart!`,
+      text: `${product.name} — only Rs. ${product.price} 🔥`,
+      url
+    }
+    if (navigator.share) {
+      try { await navigator.share(shareData) } catch {}
+    } else {
+      navigator.clipboard.writeText(url)
+      toast.show('Product link copied to clipboard! 🔗', 'success')
+    }
+  }, [toast])
+
   const [reviews, setReviews] = useState({
     '1': [
       { user: 'Ahmed R.', rating: 5, comment: 'Amazing quality! The fabric is very breathable.', date: '2 days ago' },
@@ -2427,6 +2682,7 @@ export default function App() {
       setOrders([newOrder, ...orders]); // Persist locally!
       setOrderDetails({ ...details, order_id: data.order_id })
       toast.show('Order placed successfully! 🎉', 'success')
+      sendNotification('Order Confirmed! 🎉', `Your order #GS-${data.order_id} is being processed.`)
       // Re-fetch products to update stock
       fetch(`${API_URL}/products`).then(r => r.json()).then(data => {
         const mapped = data.map(p => ({ ...p, oldPrice: p.old_price || Math.round(p.price * 1.2), gallery: p.image ? [p.image] : [] }));
@@ -2443,6 +2699,7 @@ export default function App() {
       setOrders([mockOrder, ...orders]); // Persist locally!
       setOrderDetails({ ...details, order_id: mockOrder.id })
       toast.show('Order placed (offline mode)', 'info')
+      sendNotification('Order Received 📦', 'Your order has been placed successfully!')
     }
     setCart([])
     setScreen('confirmed')
@@ -2479,7 +2736,7 @@ export default function App() {
         
         {screen === 'home' && (
           <HomeView 
-            onProductSelect={(p) => { setSelectedProduct(p); setScreen('detail') }}
+            onProductSelect={handleSelectProduct}
             onCategorySelect={(c) => { setSelectedCategory(c); setScreen('category') }}
             wishlist={wishlist}
             onToggleWishlist={toggleWishlist}
@@ -2489,6 +2746,7 @@ export default function App() {
             priceFilter={priceFilter}
             setPriceFilter={setPriceFilter}
             settings={settings}
+            recentlyViewed={recentlyViewed}
           />
         )}
 
@@ -2499,7 +2757,7 @@ export default function App() {
             wishlist={wishlist}
             onToggleWishlist={toggleWishlist}
             onBack={() => { setSelectedCategory(null); setScreen('home'); setSearchQuery('') }}
-            onProductSelect={(p) => { setSelectedProduct(p); setScreen('detail') }}
+            onProductSelect={handleSelectProduct}
             searchQuery={searchQuery}
             onSearch={setSearchQuery}
             sortOrder={sortOrder}
@@ -2517,17 +2775,19 @@ export default function App() {
             onBack={() => setScreen('category')}
             onAddToCart={handleAddToCart}
             wishlist={wishlist}
-            onProductSelect={(p) => setSelectedProduct(p)}
+            onProductSelect={handleSelectProduct}
             productReviews={reviews[selectedProduct.id] || []}
             onAddReview={(review) => handleAddReview(selectedProduct.id, review)}
             products={products}
+            recentlyViewed={recentlyViewed}
+            onShare={handleShare}
           />
         )}
 
         {screen === 'wishlist' && (
           <WishlistView 
             wishlist={wishlist}
-            onProductSelect={(p) => { setSelectedProduct(p); setScreen('detail') }}
+            onProductSelect={handleSelectProduct}
             onRemove={(id) => setWishlist(wishlist.filter(p => p.id !== id))}
           />
         )}
