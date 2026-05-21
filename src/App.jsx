@@ -2276,7 +2276,7 @@ export default function App() {
           </motion.div>
         ) : (
           <>
-          {screen === 'login' && <LoginScreen toast={toast} onLogin={(data) => { setUser(data.user); setToken(data.token); setScreen('home'); }} />}
+          {screen === 'login' && <LoginScreen toast={toast} onLogin={(data) => { setUser(data.user); setToken(data.token); if (!data.user) { setOrders([]); localStorage.removeItem('gs_orders'); } setScreen('home'); }} />}
         
         {screen === 'home' && (
           <HomeView 
@@ -2367,7 +2367,7 @@ export default function App() {
             orders={orders} // Pass the orders!
             setOrders={setOrders}
             onBack={() => setScreen('home')} 
-            onLogout={() => { setUser(null); setToken(null); localStorage.removeItem('gs_token'); setScreen('login') }}
+            onLogout={() => { setUser(null); setToken(null); setOrders([]); localStorage.removeItem('gs_token'); localStorage.removeItem('gs_orders'); setScreen('login') }}
             onChatOpen={() => setChatOpen(true)}
           />
         )}
