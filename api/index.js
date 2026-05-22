@@ -122,8 +122,30 @@ app.post('/api/orders', async (req, res) => {
 });
 
 app.put('/api/orders/:id/status', async (req, res) => {
+  const { status } = req.body;
+  const orderId = req.params.id;
   try {
-    await db.query('UPDATE orders SET status = ? WHERE id = ?', [req.body.status, req.params.id]);
+    const order = await db.getOne('SELECT * FROM orders WHERE id = ?', [orderId]);
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    
+    const prevStatus = order.status;
+    
+    // If status transitions to Cancelled (and wasn't already Cancelled)
+    if (status === 'Cancelled' && prevStatus !== 'Cancelled') {
+      const { rows: items } = await db.query('SELECT * FROM order_items WHERE order_id = ?', [orderId]);
+      for (const item of items) {
+        await db.query('UPDATE products SET stock = stock + ? WHERE id = ?', [item.quantity || 1, item.product_id]);
+      }
+    }
+    // If status transitions FROM Cancelled to something else (un-cancelled)
+    else if (status !== 'Cancelled' && prevStatus === 'Cancelled') {
+      const { rows: items } = await db.query('SELECT * FROM order_items WHERE order_id = ?', [orderId]);
+      for (const item of items) {
+        await db.query('UPDATE products SET stock = GREATEST(stock - ?, 0) WHERE id = ?', [item.quantity || 1, item.product_id]);
+      }
+    }
+    
+    await db.query('UPDATE orders SET status = ? WHERE id = ?', [status, orderId]);
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
@@ -157,8 +179,8 @@ app.get('/api/customers', async (req, res) => {
 app.get('/api/dashboard', async (req, res) => {
   try {
     const stats = {};
-    stats.total_sales = (await db.getOne('SELECT COALESCE(SUM(total), 0) as total FROM orders')).total;
-    stats.total_orders = (await db.getOne('SELECT COUNT(*) as count FROM orders')).count;
+    stats.total_sales = (await db.getOne("SELECT COALESCE(SUM(total), 0) as total FROM orders WHERE status != 'Cancelled'")).total;
+    stats.total_orders = (await db.getOne("SELECT COUNT(*) as count FROM orders WHERE status != 'Cancelled'")).count;
     stats.total_customers = (await db.getOne('SELECT COUNT(*) as count FROM customers')).count;
     stats.total_products = (await db.getOne('SELECT COUNT(*) as count FROM products')).count;
     stats.pending_orders = (await db.getOne("SELECT COUNT(*) as count FROM orders WHERE status = 'Processing'")).count;
@@ -166,9 +188,9 @@ app.get('/api/dashboard', async (req, res) => {
     stats.unread_messages = (await db.getOne("SELECT COUNT(*) as count FROM messages WHERE status = 'unread'")).count;
     
     stats.recent_orders = (await db.query('SELECT o.id, o.total, o.status, o.created_at, c.name as customer_name FROM orders o LEFT JOIN customers c ON o.customer_id = c.id ORDER BY o.created_at DESC LIMIT 5')).rows;
-    stats.top_products = (await db.query('SELECT p.name, p.image, SUM(oi.quantity) as sold, SUM(oi.price * oi.quantity) as revenue FROM order_items oi JOIN products p ON oi.product_id = p.id GROUP BY p.id, p.name, p.image ORDER BY sold DESC LIMIT 5')).rows;
-    stats.sales_by_day = (await db.query("SELECT TO_CHAR(created_at, 'DD Mon') as date, SUM(total) as total FROM orders WHERE created_at >= NOW() - INTERVAL '30 days' GROUP BY date, created_at ORDER BY created_at ASC")).rows;
-    stats.sales_by_category = (await db.query('SELECT p.category, SUM(oi.price * oi.quantity) as revenue FROM order_items oi JOIN products p ON oi.product_id = p.id GROUP BY p.category')).rows;
+    stats.top_products = (await db.query("SELECT p.name, p.image, SUM(oi.quantity) as sold, SUM(oi.price * oi.quantity) as revenue FROM order_items oi JOIN products p ON oi.product_id = p.id JOIN orders o ON oi.order_id = o.id WHERE o.status != 'Cancelled' GROUP BY p.id, p.name, p.image ORDER BY sold DESC LIMIT 5")).rows;
+    stats.sales_by_day = (await db.query("SELECT TO_CHAR(o.created_at, 'DD Mon') as date, SUM(o.total) as total FROM orders o WHERE o.status != 'Cancelled' AND o.created_at >= NOW() - INTERVAL '30 days' GROUP BY date, o.created_at ORDER BY o.created_at ASC")).rows;
+    stats.sales_by_category = (await db.query("SELECT p.category, SUM(oi.price * oi.quantity) as revenue FROM order_items oi JOIN products p ON oi.product_id = p.id JOIN orders o ON oi.order_id = o.id WHERE o.status != 'Cancelled' GROUP BY p.category")).rows;
     
     res.json(stats);
   } catch (err) { res.status(500).json({ error: err.message }); }
