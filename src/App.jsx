@@ -376,17 +376,7 @@ const CountdownTimer = ({ endDate }) => {
   )
 }
 
-const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], allProducts = [], priceFilter, setPriceFilter, settings, recentlyViewed = [] }) => {
-  // Sale products sorted by highest discount % first
-  const saleProducts = [...allProducts]
-    .filter(p => p.discount && (p.stock === undefined || p.stock > 0))
-    .sort((a, b) => {
-      const pct = s => parseFloat(String(s.discount).replace('%', '')) || 0
-      return pct(b) - pct(a)
-    })
-
-  return (
-
+const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], priceFilter, setPriceFilter, settings, recentlyViewed = [] }) => (
   <motion.div 
     initial={{ opacity: 0, x: 20 }} 
     animate={{ opacity: 1, x: 0 }} 
@@ -478,79 +468,6 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
             <CountdownTimer endDate={settings?.flash_sale_end} />
           </div>
         </div>
-
-        {/* ── Flash Sale Products Strip ── */}
-        {saleProducts.length > 0 && (
-          <div style={{ marginBottom: '32px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                <span style={{ fontSize: '18px' }}>🔥</span>
-                <span style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>Flash Sale Deals</span>
-              </div>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#ff3b30', background: 'rgba(255,59,48,0.08)', padding: '4px 10px', borderRadius: '20px' }}>
-                {saleProducts.length} on sale
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: '14px', overflowX: 'auto', paddingBottom: '6px', msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
-              {saleProducts.map(p => {
-                const discountNum = parseFloat(String(p.discount).replace('%','')) || 0
-                const origPrice = p.oldPrice || p.old_price || Math.round(p.price / (1 - discountNum / 100))
-                return (
-                  <motion.div
-                    key={p.id}
-                    whileTap={{ scale: 0.96 }}
-                    whileHover={{ y: -5, boxShadow: '0 16px 32px rgba(0,0,0,0.12)' }}
-                    onClick={() => onProductSelect(p)}
-                    style={{
-                      minWidth: '138px', maxWidth: '138px',
-                      background: 'white', borderRadius: '20px',
-                      overflow: 'hidden', flexShrink: 0, position: 'relative',
-                      boxShadow: '0 6px 20px rgba(0,0,0,0.07)',
-                      border: '1px solid rgba(0,0,0,0.04)', cursor: 'pointer'
-                    }}
-                  >
-                    <div style={{
-                      position: 'absolute', top: '8px', left: '8px', zIndex: 2,
-                      background: 'linear-gradient(135deg,#ff3b30,#ff6b35)',
-                      color: 'white', fontSize: '10px', fontWeight: 900,
-                      padding: '3px 8px', borderRadius: '8px',
-                      boxShadow: '0 3px 8px rgba(255,59,48,0.4)', letterSpacing: '0.2px'
-                    }}>
-                      -{discountNum}% OFF
-                    </div>
-                    <button
-                      onClick={e => { e.stopPropagation(); onToggleWishlist(p) }}
-                      style={{
-                        position: 'absolute', top: '8px', right: '8px', zIndex: 2,
-                        width: '27px', height: '27px', borderRadius: '50%',
-                        background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(8px)',
-                        border: 'none', display: 'flex', alignItems: 'center',
-                        justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', cursor: 'pointer'
-                      }}
-                    >
-                      <Heart size={12} color={wishlist.some(w => w.id === p.id) ? '#ff3b30' : '#888'} fill={wishlist.some(w => w.id === p.id) ? '#ff3b30' : 'none'} />
-                    </button>
-                    <img src={p.image} alt={p.name} style={{ width: '100%', height: '128px', objectFit: 'cover', display: 'block' }} />
-                    <div style={{ padding: '10px 10px 12px' }}>
-                      <div style={{
-                        fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)',
-                        lineHeight: 1.3, marginBottom: '5px',
-                        overflow: 'hidden', display: '-webkit-box',
-                        WebkitLineClamp: 2, WebkitBoxOrient: 'vertical'
-                      }}>{p.name}</div>
-                      <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--accent-primary)' }}>
-                        Rs. {Number(p.price).toLocaleString()}
-                      </div>
-                      <div style={{ fontSize: '11px', textDecoration: 'line-through', color: '#bbb', marginTop: '1px' }}>
-                        Rs. {Number(origPrice).toLocaleString()}
-                      </div>
-                    </div>
-                  </motion.div>
-                )
-              })}
-            </div>
-          </div>
-        )}
 
       <div style={{ 
         display: 'flex', 
@@ -732,8 +649,7 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
       </footer>
     </div>
   </motion.div>
-  )
-}
+)
 
 const CategoryView = ({ name, products = [], onProductSelect, onBack, wishlist = [], onToggleWishlist, searchQuery = '', onSearch, sortOrder, setSortOrder, priceFilter, setPriceFilter }) => (
   <motion.div 
@@ -2762,11 +2678,6 @@ export default function App() {
   }
 
   const handleCompleteOrder = async (details) => {
-    // Capture cart snapshot before clearing — prevents stale cart display
-    const cartSnapshot = [...cart]
-    // Clear cart IMMEDIATELY so it never shows stale items
-    setCart([])
-    localStorage.setItem('gs_cart', '[]')
     try {
       const res = await fetch(`${API_URL}/orders`, {
         method: 'POST',
@@ -2776,7 +2687,7 @@ export default function App() {
         },
         body: JSON.stringify({
           customer: user ? { ...user, ...shippingInfo } : { name: shippingInfo.name, email: shippingInfo.email, phone: shippingInfo.phone, address: shippingInfo.address },
-          items: cartSnapshot,
+          items: cart,
           total: details.total,
           subtotal: details.subtotal,
           shipping: details.shipping,
@@ -2789,7 +2700,7 @@ export default function App() {
         created_at: new Date().toISOString(), 
         status: 'Processing', 
         total: details.total, 
-        items: cartSnapshot.map(item => ({ ...item, product_name: item.name })) 
+        items: cart.map(item => ({ ...item, product_name: item.name })) 
       };
       setOrders([newOrder, ...orders]); // Persist locally!
       setOrderDetails({ ...details, order_id: data.order_id })
@@ -2806,13 +2717,17 @@ export default function App() {
         created_at: new Date().toISOString(), 
         status: 'Offline', 
         total: details.total, 
-        items: cartSnapshot.map(item => ({ ...item, product_name: item.name })) 
+        items: cart.map(item => ({ ...item, product_name: item.name })) 
       };
       setOrders([mockOrder, ...orders]); // Persist locally!
       setOrderDetails({ ...details, order_id: mockOrder.id })
       toast.show('Order placed (offline mode)', 'info')
       sendNotification('Order Received 📦', 'Your order has been placed successfully!')
     }
+    // Clear cart immediately in both state AND localStorage
+    // so the cart never shows stale items even on hard refresh
+    setCart([])
+    localStorage.setItem('gs_cart', '[]')
     setShippingInfo({ name: '', email: '', address: '', phone: '', paymentMethod: 'COD' })
     setScreen('confirmed')
   }
@@ -2855,7 +2770,6 @@ export default function App() {
             searchQuery={searchQuery}
             onSearch={setSearchQuery}
             products={filteredProducts}
-            allProducts={products}
             priceFilter={priceFilter}
             setPriceFilter={setPriceFilter}
             settings={settings}
