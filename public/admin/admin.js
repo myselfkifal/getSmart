@@ -1,5 +1,6 @@
 const API = '/api';
 let currentPage = 'dashboard';
+let pagePollingInterval = null;
 
 // ═══════════════════════════════════════════
 // AUTH
@@ -61,17 +62,29 @@ document.getElementById('menu-toggle').addEventListener('click', () => {
 // PAGE ROUTER
 // ═══════════════════════════════════════════
 async function loadPage(page) {
+  if (pagePollingInterval) {
+    clearInterval(pagePollingInterval);
+    pagePollingInterval = null;
+  }
   currentPage = page;
   const titles = { dashboard: 'Dashboard', products: 'Products', orders: 'Orders', customers: 'Customers', messages: 'Messages', settings: 'Site Settings' };
   document.getElementById('page-title').textContent = titles[page] || page;
 
-  switch (page) {
-    case 'dashboard': return renderDashboard();
-    case 'products': return renderProducts();
-    case 'orders': return renderOrders();
-    case 'customers': return renderCustomers();
-    case 'messages': return renderMessages();
-    case 'settings': return renderSettings();
+  const render = async () => {
+    switch (page) {
+      case 'dashboard': return renderDashboard();
+      case 'products': return renderProducts();
+      case 'orders': return renderOrders();
+      case 'customers': return renderCustomers();
+      case 'messages': return renderMessages();
+      case 'settings': return renderSettings();
+    }
+  };
+
+  await render();
+
+  if (page === 'orders') {
+    pagePollingInterval = setInterval(render, 5000);
   }
 }
 
@@ -136,7 +149,7 @@ async function renderDashboard() {
                 <td>#GS-${String(o.id).padStart(3, '0')}</td>
                 <td>${o.customer_name || 'Guest'}</td>
                 <td>Rs. ${Number(o.total).toLocaleString()}</td>
-                <td><span class="status-badge ${o.status.toLowerCase()}">${o.status}</span></td>
+                <td><span class="status-badge ${o.status.toLowerCase().replace(/\s+/g, '-')}">${o.status}</span></td>
               </tr>
             `).join('')}
           </tbody>
@@ -408,9 +421,16 @@ async function deleteProduct(id) {
 let _ordersCache = [];
 
 async function renderOrders() {
+  const searchInputBefore = document.getElementById('order-search');
+  const searchQuery = searchInputBefore ? searchInputBefore.value : '';
+  const activeElementId = document.activeElement ? document.activeElement.id : '';
+
   const orders = await fetch(`${API}/orders`).then(r => r.json());
   _ordersCache = orders;
   const content = document.getElementById('page-content');
+
+  // Verify we are still on the orders page so a background fetch doesn't overwrite a different page
+  if (currentPage !== 'orders') return;
 
   content.innerHTML = `
     <div class="card">
@@ -430,7 +450,7 @@ async function renderOrders() {
               <td>${o.customer_name || 'Guest'}<br><small style="color:var(--text-muted)">${o.customer_email || ''}</small></td>
               <td>${o.items.length} item(s)</td>
               <td>Rs. ${Number(o.total).toLocaleString()}</td>
-              <td><span class="status-badge ${o.status.toLowerCase()}">${o.status}</span></td>
+              <td><span class="status-badge ${o.status.toLowerCase().replace(/\s+/g, '-')}">${o.status}</span></td>
               <td>
                 <select onclick="event.stopPropagation()" onchange="updateOrderStatus(${o.id}, this.value)" style="background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;font-weight:600;">
                   ${['Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'].map(s => 
@@ -454,6 +474,17 @@ async function renderOrders() {
       tr.style.display = tr.dataset.search.includes(val) ? '' : 'none';
     });
   });
+
+  // Restore search query and focus if previously active
+  if (searchInput && searchQuery) {
+    searchInput.value = searchQuery;
+    document.querySelectorAll('#orders-table tbody tr').forEach(tr => {
+      tr.style.display = tr.dataset.search.includes(searchQuery.toLowerCase()) ? '' : 'none';
+    });
+    if (activeElementId === 'order-search') {
+      searchInput.focus();
+    }
+  }
 }
 
 function exportOrdersToCSV(orders) {
@@ -491,7 +522,7 @@ function showOrderDetail(id) {
     <div class="modal" style="width:600px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
         <h3 style="margin:0;">Order #GS-${String(order.id).padStart(3, '0')}</h3>
-        <span class="status-badge ${order.status.toLowerCase()}" style="font-size:13px;">${order.status}</span>
+        <span class="status-badge ${order.status.toLowerCase().replace(/\s+/g, '-')}" style="font-size:13px;">${order.status}</span>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">

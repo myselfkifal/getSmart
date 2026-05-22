@@ -352,7 +352,9 @@ tr:hover td { background: var(--bg-card-hover); }
   font-weight: 700;
 }
 .status-badge.processing { background: var(--warning-muted); color: var(--warning); }
+.status-badge.packed { background: var(--accent-muted); color: var(--accent-hover); }
 .status-badge.shipped { background: var(--info-muted); color: var(--info); }
+.status-badge.out-for-delivery { background: rgba(175, 82, 222, 0.15); color: #af52de; }
 .status-badge.delivered { background: var(--success-muted); color: var(--success); }
 .status-badge.cancelled { background: var(--danger-muted); color: var(--danger); }
 

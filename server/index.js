@@ -155,6 +155,13 @@ app.patch('/api/orders/:id/cancel', async (req, res) => {
     if (!order) return res.status(404).json({ error: 'Order not found' });
     if (order.status !== 'Processing') return res.status(400).json({ error: 'Only Processing orders can be cancelled' });
     await db.query("UPDATE orders SET status = 'Cancelled' WHERE id = $1", [req.params.id]);
+    
+    // Restore stock
+    const { rows: items } = await db.query('SELECT * FROM order_items WHERE order_id = $1', [req.params.id]);
+    for (const item of items) {
+      await db.query('UPDATE products SET stock = stock + $1 WHERE id = $2', [item.quantity || 1, item.product_id]);
+    }
+    
     res.json({ success: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
