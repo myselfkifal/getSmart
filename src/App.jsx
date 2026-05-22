@@ -376,7 +376,20 @@ const CountdownTimer = ({ endDate }) => {
   )
 }
 
-const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], priceFilter, setPriceFilter, settings, recentlyViewed = [] }) => (
+const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], onToggleWishlist, searchQuery = '', products = [], priceFilter, setPriceFilter, settings, recentlyViewed = [] }) => {
+  // Top 3 sale products sorted by highest discount for the banner
+  const bannerSaleProducts = [...products]
+    .filter(p => p.discount)
+    .sort((a, b) => {
+      const pct = s => parseFloat(String(s.discount).replace('%', '')) || 0
+      return pct(b) - pct(a)
+    })
+    .slice(0, 3)
+  const maxDiscount = bannerSaleProducts.length > 0
+    ? parseFloat(String(bannerSaleProducts[0].discount).replace('%', '')) || 0
+    : 60
+
+  return (
   <motion.div 
     initial={{ opacity: 0, x: 20 }} 
     animate={{ opacity: 1, x: 0 }} 
@@ -438,34 +451,115 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
       </header>
 
       <div style={{ padding: '20px' }}>
+        {/* ── Premium Flash Sale Banner ── */}
         <div style={{ 
-          height: '220px', 
+          height: '230px', 
           borderRadius: '32px', 
-          background: 'linear-gradient(135deg, #1a1a1a 0%, #3a3a3a 100%)',
+          background: 'linear-gradient(135deg, #0d0d0d 0%, #1a1a2e 50%, #0d1b2a 100%)',
           position: 'relative',
           overflow: 'hidden',
           marginBottom: '40px',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.15)'
+          boxShadow: '0 24px 48px rgba(0,0,0,0.3)'
         }}>
-          <div style={{ 
-            position: 'absolute', 
-            top: 0, 
-            left: 0, 
-            right: 0, 
-            bottom: 0, 
-            backgroundImage: 'url("https://images.unsplash.com/photo-1441984908747-d4121f2d5731?q=80&w=800")',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: 0.4,
-            filter: 'grayscale(100%)'
+          {/* Subtle radial glow behind products */}
+          <div style={{
+            position: 'absolute', top: 0, right: 0, width: '60%', height: '100%',
+            background: 'radial-gradient(ellipse at 80% 50%, rgba(0,122,255,0.18) 0%, transparent 70%)',
+            pointerEvents: 'none'
           }} />
 
-          <div style={{ position: 'relative', zIndex: 1, padding: '32px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-              <span style={{ background: 'var(--accent-primary)', color: 'white', fontSize: '10px', fontWeight: 800, padding: '4px 8px', borderRadius: '20px', textTransform: 'uppercase' }}>Flash Sale</span>
+          {/* Left — Text Content */}
+          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '52%', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '24px 0 24px 24px', zIndex: 2 }}>
+            {/* Flash Sale pill */}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(0,122,255,0.9)', backdropFilter: 'blur(8px)', color: 'white', fontSize: '9px', fontWeight: 900, padding: '5px 10px', borderRadius: '20px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '10px', width: 'fit-content' }}>
+              <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'white', display: 'inline-block', animation: 'pulse 1.2s ease-in-out infinite' }} />
+              Flash Sale
             </div>
-            <h2 style={{ fontSize: '28px', fontWeight: 800, color: 'white', lineHeight: 1.1 }}>Exclusive Mid-Season <br/> Collections</h2>
+            {/* Heading */}
+            <div style={{ fontSize: '13px', fontWeight: 800, color: 'white', lineHeight: 1.2, marginBottom: '4px' }}>Exclusive</div>
+            <div style={{ fontSize: '18px', fontWeight: 900, background: 'linear-gradient(90deg, #007aff, #00c6ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', lineHeight: 1.1, marginBottom: '2px' }}>Mid-Season</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: 'white', lineHeight: 1.2, marginBottom: '12px' }}>Collections</div>
+            {/* Sale ends label */}
+            <div style={{ fontSize: '9px', fontWeight: 700, color: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '6px' }}>
+              <span>📅</span> Sale ends in
+            </div>
             <CountdownTimer endDate={settings?.flash_sale_end} />
+          </div>
+
+          {/* Right — Stacked product images */}
+          <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '52%', zIndex: 2 }}>
+            {bannerSaleProducts.length > 0 ? (
+              <>
+                {/* Back product (bottom layer) */}
+                {bannerSaleProducts[2] && (
+                  <motion.img
+                    initial={{ opacity: 0, x: 30 }}
+                    animate={{ opacity: 0.55, x: 0 }}
+                    transition={{ delay: 0.5, duration: 0.6 }}
+                    src={bannerSaleProducts[2].image}
+                    alt=""
+                    onClick={() => onProductSelect(bannerSaleProducts[2])}
+                    style={{ position: 'absolute', right: '4px', top: '50%', transform: 'translateY(-55%) rotate(8deg)', width: '90px', height: '110px', objectFit: 'cover', borderRadius: '16px', cursor: 'pointer', boxShadow: '0 8px 20px rgba(0,0,0,0.4)' }}
+                  />
+                )}
+                {/* Middle product */}
+                {bannerSaleProducts[1] && (
+                  <motion.img
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 0.75, x: 0 }}
+                    transition={{ delay: 0.35, duration: 0.6 }}
+                    src={bannerSaleProducts[1].image}
+                    alt=""
+                    onClick={() => onProductSelect(bannerSaleProducts[1])}
+                    style={{ position: 'absolute', right: '52px', top: '50%', transform: 'translateY(-52%) rotate(-5deg)', width: '95px', height: '118px', objectFit: 'cover', borderRadius: '18px', cursor: 'pointer', boxShadow: '0 12px 28px rgba(0,0,0,0.5)' }}
+                  />
+                )}
+                {/* Front main product (top layer) */}
+                <motion.img
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2, duration: 0.7, ease: [0.23,1,0.32,1] }}
+                  src={bannerSaleProducts[0].image}
+                  alt={bannerSaleProducts[0].name}
+                  onClick={() => onProductSelect(bannerSaleProducts[0])}
+                  style={{ position: 'absolute', right: '26px', top: '50%', transform: 'translateY(-50%)', width: '105px', height: '130px', objectFit: 'cover', borderRadius: '20px', cursor: 'pointer', boxShadow: '0 16px 36px rgba(0,0,0,0.6)', border: '2px solid rgba(255,255,255,0.1)' }}
+                />
+                {/* UP TO X% OFF circular badge */}
+                <motion.div
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.6, type: 'spring', stiffness: 200 }}
+                  style={{
+                    position: 'absolute', top: '14px', right: '12px',
+                    width: '58px', height: '58px', borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #007aff, #00c6ff)',
+                    display: 'flex', flexDirection: 'column',
+                    alignItems: 'center', justifyContent: 'center',
+                    boxShadow: '0 6px 20px rgba(0,122,255,0.5)',
+                    border: '2px solid rgba(255,255,255,0.25)',
+                    cursor: 'pointer', zIndex: 10
+                  }}
+                >
+                  <span style={{ fontSize: '7px', fontWeight: 700, color: 'rgba(255,255,255,0.85)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>UP TO</span>
+                  <span style={{ fontSize: '17px', fontWeight: 900, color: 'white', lineHeight: 1 }}>{maxDiscount}%</span>
+                  <span style={{ fontSize: '8px', fontWeight: 800, color: 'rgba(255,255,255,0.9)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>OFF</span>
+                </motion.div>
+              </>
+            ) : (
+              /* Fallback: generic background image when no sale products */
+              <div style={{ 
+                position: 'absolute', inset: 0,
+                backgroundImage: 'url("https://images.unsplash.com/photo-1441984908747-d4121f2d5731?q=80&w=800")',
+                backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.3
+              }} />
+            )}
+          </div>
+
+          {/* Dot indicators */}
+          <div style={{ position: 'absolute', bottom: '12px', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '5px', zIndex: 3 }}>
+            {[0,1,2].map(i => (
+              <div key={i} style={{ width: i === 0 ? '18px' : '6px', height: '6px', borderRadius: '3px', background: i === 0 ? 'var(--accent-primary)' : 'rgba(255,255,255,0.3)', transition: 'all 0.3s' }} />
+            ))}
           </div>
         </div>
 
@@ -649,7 +743,8 @@ const HomeView = ({ onProductSelect, onCategorySelect, onSearch, wishlist = [], 
       </footer>
     </div>
   </motion.div>
-)
+  )
+}
 
 const CategoryView = ({ name, products = [], onProductSelect, onBack, wishlist = [], onToggleWishlist, searchQuery = '', onSearch, sortOrder, setSortOrder, priceFilter, setPriceFilter }) => (
   <motion.div 
