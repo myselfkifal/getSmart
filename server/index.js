@@ -190,13 +190,20 @@ app.get('/api/dashboard', async (req, res) => {
 // ── AUTH API ──
 app.post('/api/auth/register', async (req, res) => {
   const { name, email, password, phone, address } = req.body;
+  if (!name || !email || !password) return res.status(400).json({ error: 'Name, email and password are required.' });
   try {
     const hash = await bcrypt.hash(password, 10);
     const { rows } = await db.query('INSERT INTO customers (name, email, password_hash, phone, address) VALUES ($1, $2, $3, $4, $5) RETURNING *', [name, email, hash, phone || '', address || '']);
     const user = { id: rows[0].id, name, email };
     const token = jwt.sign(user, JWT_SECRET, { expiresIn: '7d' });
     res.status(201).json({ user, token });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch (err) {
+    // PostgreSQL unique constraint violation
+    if (err.code === '23505' || (err.message && err.message.includes('unique constraint'))) {
+      return res.status(400).json({ error: 'This email is already registered. Please login instead.' });
+    }
+    res.status(400).json({ error: err.message });
+  }
 });
 
 app.post('/api/auth/login', async (req, res) => {
